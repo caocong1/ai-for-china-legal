@@ -7,9 +7,9 @@
   {"k": "p", "lvl": 0|1|...|null, "style": "<样式名>", "t": "<文本，脚注引用写作 [^n]>"}
   {"k": "tbl", "rows": [["单元格", ...], ...]}
   {"k": "fn", "id": "<脚注 id>", "t": "<脚注文本>"}
-标题层级取段落或样式的 outlineLvl，或样式名「heading N / 标题 N」。都没有时（律所模板常见），
+标题层级取段落或样式的 outlineLvl，或样式名「heading N / 标题 N」。全文都没有时（律所模板常见），
 按自动编号格式或段首手写编号推断：「一、」为 0，「（一）」为 1，「1.」为 2；只认 40 字以内、
-不以句读结尾的段落，审阅文件清单、声明条款等列表项不会被当成标题。
+不以句读结尾的段落，目录行、审阅文件清单、声明条款等不会被当成标题。
 """
 import json
 import re
@@ -78,7 +78,7 @@ def numbering_map(z):
 def numbered_level(text, ref, nums):
     """按编号格式推断标题层级；不像标题的段落返回 None。"""
     t = text.strip()
-    if len(t) > 40 or re.search(r"[。；;：:，,]$", t):
+    if len(t) > 40 or re.search(r"[。；;：:，,]$", t) or re.search(r"\t\s*\d+$", t):
         return None
     if ref is not None:
         fmt, lt = nums.get(ref[0], {}).get(ref[1], ("", ""))
@@ -115,7 +115,7 @@ def main(src, dst):
     styles = style_map(z)
     nums = numbering_map(z)
     body = ET.fromstring(z.read("word/document.xml")).find(W + "body")
-    blocks = []
+    blocks, refs = [], []
     for el in body:
         if el.tag == W + "p":
             text = ptext(el)
@@ -131,14 +131,16 @@ def main(src, dst):
                 if ol is not None and int(ol.get(W + "val")) < 9:
                     lvl = int(ol.get(W + "val"))
                 ref = num_ref(ppr.find(W + "numPr")) or ref
-            if lvl is None:
-                lvl = numbered_level(text, ref, nums)
+            refs.append((len(blocks), ref))
             blocks.append({"k": "p", "lvl": lvl, "style": name, "t": text})
         elif el.tag == W + "tbl":
             rows = []
             for tr in el.findall(W + "tr"):
                 rows.append(["\n".join(ptext(p) for p in tc.iter(W + "p")).strip() for tc in tr.findall(W + "tc")])
             blocks.append({"k": "tbl", "rows": rows})
+    if not any(b.get("lvl") is not None for b in blocks):
+        for i, ref in refs:
+            blocks[i]["lvl"] = numbered_level(blocks[i]["t"], ref, nums)
     if "word/footnotes.xml" in z.namelist():
         for f in ET.fromstring(z.read("word/footnotes.xml")).findall(W + "footnote"):
             if f.get(W + "type") in ("separator", "continuationSeparator"):
