@@ -7,7 +7,9 @@
   {"k": "p", "lvl": 0|1|...|null, "style": "<样式名>", "t": "<文本，脚注引用写作 [^n]>"}
   {"k": "tbl", "rows": [["单元格", ...], ...]}
   {"k": "fn", "id": "<脚注 id>", "t": "<脚注文本>"}
-标题层级取段落或样式的 outlineLvl，或样式名「heading N / 标题 N」。
+标题层级取段落或样式的 outlineLvl，或样式名「heading N / 标题 N」。都没有时（律所模板常见），
+按自动编号格式或段首手写编号推断：「一、」为 0，「（一）」为 1，「1.」为 2；只认 40 字以内、
+不以句读结尾的段落，审阅文件清单、声明条款等列表项不会被当成标题。
 """
 import json
 import re
@@ -27,6 +29,7 @@ def style_map(z):
         name_el = s.find(W + "name")
         name = name_el.get(W + "val") if name_el is not None else ""
         lvl = None
+        npr = s.find(W + "pPr/" + W + "numPr")
         ol = s.find(W + "pPr/" + W + "outlineLvl")
         if ol is not None:
             lvl = int(ol.get(W + "val"))
@@ -34,8 +37,63 @@ def style_map(z):
             m = re.match(r"(?i)^(heading|标题)\s*(\d)$", name.strip())
             if m:
                 lvl = int(m.group(2)) - 1
-        out[sid] = (name, lvl)
+        out[sid] = (name, lvl, num_ref(npr))
     return out
+
+
+CN_FMT = {"chineseCounting", "chineseCountingThousand", "chineseLegalSimplified",
+          "ideographTraditional", "taiwaneseCounting", "taiwaneseCountingThousand", "japaneseCounting"}
+CN_NUM = "一二三四五六七八九十百"
+
+
+def num_ref(npr):
+    if npr is None:
+        return None
+    nid, ilvl = npr.find(W + "numId"), npr.find(W + "ilvl")
+    if nid is None:
+        return None
+    return nid.get(W + "val"), ilvl.get(W + "val") if ilvl is not None else "0"
+
+
+def numbering_map(z):
+    """numId -> {ilvl: (numFmt, lvlText)}，只用于判断编号格式。"""
+    if "word/numbering.xml" not in z.namelist():
+        return {}
+    root = ET.fromstring(z.read("word/numbering.xml"))
+    absn = {}
+    for a in root.findall(W + "abstractNum"):
+        lv = {}
+        for l in a.findall(W + "lvl"):
+            fmt, txt = l.find(W + "numFmt"), l.find(W + "lvlText")
+            lv[l.get(W + "ilvl")] = (fmt.get(W + "val") if fmt is not None else "",
+                                     txt.get(W + "val") if txt is not None else "")
+        absn[a.get(W + "abstractNumId")] = lv
+    out = {}
+    for n in root.findall(W + "num"):
+        a = n.find(W + "abstractNumId")
+        out[n.get(W + "numId")] = absn.get(a.get(W + "val"), {}) if a is not None else {}
+    return out
+
+
+def numbered_level(text, ref, nums):
+    """按编号格式推断标题层级；不像标题的段落返回 None。"""
+    t = text.strip()
+    if len(t) > 40 or re.search(r"[。；;：:，,]$", t):
+        return None
+    if ref is not None:
+        fmt, lt = nums.get(ref[0], {}).get(ref[1], ("", ""))
+        if fmt in CN_FMT:
+            return 1 if re.search(r"[（(]%\d[）)]", lt) else 0
+        if fmt == "decimal" and re.fullmatch(r"%\d[.．、]", lt):
+            return 2
+        return None
+    if re.match(r"[%s]+、" % CN_NUM, t):
+        return 0
+    if re.match(r"[（(][%s]+[）)]" % CN_NUM, t):
+        return 1
+    if re.match(r"\d+[.．、]\s*\S", t):
+        return 2
+    return None
 
 
 def ptext(p):
@@ -55,6 +113,7 @@ def ptext(p):
 def main(src, dst):
     z = zipfile.ZipFile(src)
     styles = style_map(z)
+    nums = numbering_map(z)
     body = ET.fromstring(z.read("word/document.xml")).find(W + "body")
     blocks = []
     for el in body:
@@ -63,14 +122,17 @@ def main(src, dst):
             if not text.strip():
                 continue
             ppr = el.find(W + "pPr")
-            name, lvl = "", None
+            name, lvl, ref = "", None, None
             if ppr is not None:
                 st = ppr.find(W + "pStyle")
                 if st is not None:
-                    name, lvl = styles.get(st.get(W + "val"), ("", None))
+                    name, lvl, ref = styles.get(st.get(W + "val"), ("", None, None))
                 ol = ppr.find(W + "outlineLvl")
                 if ol is not None and int(ol.get(W + "val")) < 9:
                     lvl = int(ol.get(W + "val"))
+                ref = num_ref(ppr.find(W + "numPr")) or ref
+            if lvl is None:
+                lvl = numbered_level(text, ref, nums)
             blocks.append({"k": "p", "lvl": lvl, "style": name, "t": text})
         elif el.tag == W + "tbl":
             rows = []
