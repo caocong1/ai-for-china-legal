@@ -5,7 +5,7 @@
 被要求「使用 ai-for-china-legal 的法律 skill」处理一个具体事项（起草、审查、出意见、诉讼文书、尽调等）时：
 
 1. 先读 `shared/ai-for-china-legal-workflow/SKILL.md`（总路由），按它的顺序执行。
-2. 读完材料、第一次检索或派出子代理之前，按 `shared/legal-document-intake/SKILL.md` 列出会改变成果的问题，在回复中输出 `INTAKE_DECISION`，然后提问：直接问（Claude Code 用 `AskUserQuestion`），或生成问卷文档发给律师。操作员没说用哪种时，让操作员选。
+2. 读完材料、第一次检索或派出子代理之前，按 `shared/legal-document-intake/SKILL.md` 列出会改变成果的问题，在回复中输出 `INTAKE_DECISION`，然后提问：直接问（Claude Code 用 `AskUserQuestion`），或生成问卷发给律师（默认网页问卷临时链接，也可出 Word）。操作员没说用哪种时，让操作员选。
 3. 只在思考里判断「信息够了」不算完成 intake。此前 11 项任务都这样跳过了提问，缺口全部留到了《成稿说明》。
 
 本文件以下部分是维护本仓库（编辑 skill）的说明。
