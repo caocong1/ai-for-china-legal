@@ -2,8 +2,25 @@
 
 本文件记录 AI for China Legal 的主要变更。仓库版本、文档里程碑和墨律生产 skill 包版本可能不是同一个编号：
 
-- 仓库代码/文档里程碑使用 `v1.x`，`package.json` 与之同步（当前 `1.9.0`）。
+- 仓库代码/文档里程碑使用 `v1.x`，`package.json` 与之同步（当前 `1.10.0`）。
 - 墨律生产 skill 包建议使用 `YYYY.MM.DD.N`，例如 `2026.06.15.1`。
+
+## [v1.10.0] - 2026-11-05
+
+问卷改为默认出网页版。一项实际任务中，操作员请模型把问卷做成网页、发临时链接给律师：律师在手机上勾选后点「生成回复文字」，把编号答复复制回微信，约半小时答完，答复按题号直接合并，没有收发文件，也没有对错题号。本版把这种做法写进规则，并附生成和发布脚本。
+
+### Added
+
+- `shared/legal-document-intake/scripts/questionnaire_html.py`：由问题规格（JSON）生成单个网页文件。题型为选择题（必须确认 / 建议确认，可标推荐）、可按默认（预先勾选「同意默认」）、材料请求、我们对材料的理解（预先勾选「无误」）、文字题，每题有补充说明框；「生成回复文字」按「1．B. ……｜补充」逐行输出，未答的写「未答（按推荐 X）」「未答（按未答复时处理）」或「未答（必须确认）」。页面不存储、不上传内容，带 `noindex`。生成前检查题号连续、选项与推荐项有效；`--forbid-file` 列出的真实名称、手机号、18 位证件号或统一社会信用代码、电子邮箱出现在页面上即报错，不写出文件。仅用 Python 标准库。
+- `shared/legal-document-intake/scripts/serve_questionnaire.sh`：`start` 把页面复制到只含该页面的临时目录，在 127.0.0.1 起本地服务，用 Cloudflare 快速隧道（`cloudflared`，无需账号）给出临时链接，并等待链接可访问（新域名解析可能要一两分钟）；`status` 复查；`stop` 关闭服务和隧道，链接随即失效。
+- `shared/legal-document-intake/references/questionnaire-example.json`：用第 7 节租赁补充协议示例写成的网页问卷规格。
+
+### Changed
+
+- `questionnaire-mode.md`：改为「问卷模式（网页问卷 / Word 问卷）」。新增 4.1 网页问卷的七步（写规格、脱敏、生成、自测、发布、收回、无法发布时的替代），原 Word 流程移到 4.2；第 5 节分别给出两种形式回复操作员的内容；第 6 节写明网页回复文字的合并规则，合并后立即关闭链接。脱敏要求：链接谁拿到都能打开，页面用代称，真实名称只留在本机。
+- `legal-document-intake/SKILL.md`：`questionnaire` 默认生成网页问卷，操作员要求或无法发布链接时出 Word；请操作员选择提问方式的单选题改为「生成问卷（网页链接）」；无提问工具时的提示同步。
+- `operator-quickstart.md`、总路由 `ai-for-china-legal-workflow/SKILL.md`、`research-gate`、`feedback-refinement`、`commercial-legal` 起草需求确认、`inkstatute-integration/ASK-USER-PROTOCOL.md`、`README.md`、`CLAUDE.md`、`shared/CLAUDE.md`：「问卷文档」统一改为「问卷（网页链接或 Word）」，快速说明增加「出 Word 问卷」选项及网页问卷的转发、答复说明。
+- 说明站：共享规则页与合同起草页的相关摘要同步更新。
 
 ## [v1.9.0] - 2026-11-03
 

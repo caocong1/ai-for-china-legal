@@ -450,8 +450,8 @@
         "litigation-legal/skills/defense-drafting/procedural-limitation-defense/SKILL.md",
         "litigation-legal/skills/defense-drafting/defense-assembly/SKILL.md"
       ],
-      "source_commit": "bae0b9c80f9b5622e99c30829d14669c68eb04b1",
-      "source_date": "2026-11-03"
+      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
+      "source_date": "2026-11-05"
     },
     {
       "id": "representation-drafting",
@@ -827,8 +827,8 @@
         "litigation-legal/skills/representation-drafting/legal-argumentation/SKILL.md",
         "litigation-legal/skills/representation-drafting/representation-assembly/SKILL.md"
       ],
-      "source_commit": "bae0b9c80f9b5622e99c30829d14669c68eb04b1",
-      "source_date": "2026-11-03"
+      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
+      "source_date": "2026-11-05"
     }
   ]
 }

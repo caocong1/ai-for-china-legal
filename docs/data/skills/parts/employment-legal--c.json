@@ -359,8 +359,8 @@
         "employment-legal/skills/leave-management/maternity-female-protection/SKILL.md",
         "employment-legal/skills/leave-management/statutory-leave-attendance/SKILL.md"
       ],
-      "source_commit": "bae0b9c80f9b5622e99c30829d14669c68eb04b1",
-      "source_date": "2026-11-03"
+      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
+      "source_date": "2026-11-05"
     },
     {
       "id": "termination-review",
@@ -717,8 +717,8 @@
         "employment-legal/skills/termination-review/termination-procedure/SKILL.md",
         "employment-legal/skills/termination-review/unlawful-termination-remedy/SKILL.md"
       ],
-      "source_commit": "102f91692024402c0661732192097ff69753551b",
-      "source_date": "2026-11-03"
+      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
+      "source_date": "2026-11-05"
     }
   ]
 }
