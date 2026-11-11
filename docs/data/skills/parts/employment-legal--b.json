@@ -400,7 +400,7 @@
         "employment-legal/skills/hiring-review/service-period-penalty/SKILL.md",
         "employment-legal/skills/hiring-review/hiring-review-assembly/SKILL.md"
       ],
-      "source_commit": "208397aea5f9e8908fb973257bf18a7911a6e698",
+      "source_commit": "cd144031c52f38d7eb693525c994da77cb830bcf",
       "source_date": "2026-11-11"
     },
     {
@@ -767,7 +767,7 @@
         "employment-legal/skills/labor-dispute-handling/arbitration-path/SKILL.md",
         "employment-legal/skills/labor-dispute-handling/litigation-path/SKILL.md"
       ],
-      "source_commit": "208397aea5f9e8908fb973257bf18a7911a6e698",
+      "source_commit": "cd144031c52f38d7eb693525c994da77cb830bcf",
       "source_date": "2026-11-11"
     }
   ]
