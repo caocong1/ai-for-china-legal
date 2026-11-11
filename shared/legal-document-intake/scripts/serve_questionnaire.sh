@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish a questionnaire page on a temporary Cloudflare link, and take it down again.
 #
-#   serve_questionnaire.sh start <questionnaire.html>   prints QUESTIONNAIRE_URL=, STATE_DIR=, HTTP_STATUS= (200 = ready)
+#   serve_questionnaire.sh start <questionnaire.html>   prints QUESTIONNAIRE_URL=, STATE_DIR=, HTTP_STATUS= (200 = ready), NEXT=
 #   serve_questionnaire.sh stop <state-dir>             stops the local server and the tunnel
 #   serve_questionnaire.sh status <state-dir>           prints whether the link still answers
 #
@@ -10,6 +10,8 @@
 # Needs python3, curl and cloudflared (macOS: brew install cloudflared).
 # If the host kills background processes when a command returns, run "start" with the host's
 # background option and keep it running until the answers are back.
+# The NEXT= line tells the agent to hand the link over at once: operators do not see text written
+# between two tool calls, so the link has to be the final message of the turn.
 set -euo pipefail
 
 usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
@@ -54,6 +56,11 @@ start)
   echo "QUESTIONNAIRE_URL=$url"
   echo "STATE_DIR=$state"
   echo "HTTP_STATUS=$code"
+  if [ "$code" = 200 ]; then
+    echo "NEXT=Reply to the operator now: QUESTIONNAIRE_URL on its own first line of the final message of this turn, then end the turn. Do not call any other tool first."
+  else
+    echo "NEXT=Run: $0 status $state until it shows 200, then reply to the operator with the link as the final message of the turn."
+  fi
   ;;
 stop)
   state=${2:-}
