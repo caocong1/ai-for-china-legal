@@ -316,8 +316,8 @@
         "commercial-legal/skills/cold-start-interview/document-style/SKILL.md",
         "commercial-legal/skills/cold-start-interview/jurisdiction-profile/SKILL.md"
       ],
-      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
-      "source_date": "2026-11-05"
+      "source_commit": "208397aea5f9e8908fb973257bf18a7911a6e698",
+      "source_date": "2026-11-11"
     },
     {
       "id": "contract-review",
@@ -725,8 +725,8 @@
         "commercial-legal/skills/contract-review/negotiation-points/SKILL.md",
         "commercial-legal/skills/contract-review/output-formatting/SKILL.md"
       ],
-      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
-      "source_date": "2026-11-05"
+      "source_commit": "208397aea5f9e8908fb973257bf18a7911a6e698",
+      "source_date": "2026-11-11"
     }
   ]
 }

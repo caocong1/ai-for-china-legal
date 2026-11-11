@@ -459,8 +459,8 @@
         "commercial-legal/skills/contract-drafting/risk-self-check/SKILL.md",
         "commercial-legal/skills/contract-drafting/output-generation/SKILL.md"
       ],
-      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
-      "source_date": "2026-11-05"
+      "source_commit": "208397aea5f9e8908fb973257bf18a7911a6e698",
+      "source_date": "2026-11-11"
     },
     {
       "id": "liability-analysis",
@@ -807,8 +807,8 @@
         "commercial-legal/skills/liability-analysis/damages-scope/SKILL.md",
         "commercial-legal/skills/liability-analysis/carveout-review/SKILL.md"
       ],
-      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
-      "source_date": "2026-11-05"
+      "source_commit": "208397aea5f9e8908fb973257bf18a7911a6e698",
+      "source_date": "2026-11-11"
     }
   ]
 }

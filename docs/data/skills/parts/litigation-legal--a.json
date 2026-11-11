@@ -349,8 +349,8 @@
         "litigation-legal/skills/cold-start-interview/case-management/SKILL.md",
         "litigation-legal/skills/cold-start-interview/document-style/SKILL.md"
       ],
-      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
-      "source_date": "2026-11-05"
+      "source_commit": "208397aea5f9e8908fb973257bf18a7911a6e698",
+      "source_date": "2026-11-11"
     },
     {
       "id": "limitation-monitoring",
@@ -694,8 +694,8 @@
         "litigation-legal/skills/limitation-monitoring/tolling-interruption/SKILL.md",
         "litigation-legal/skills/limitation-monitoring/monitoring-ledger/SKILL.md"
       ],
-      "source_commit": "a2dea615c8efbf75e990309210908b356bf47b4a",
-      "source_date": "2026-11-05"
+      "source_commit": "208397aea5f9e8908fb973257bf18a7911a6e698",
+      "source_date": "2026-11-11"
     }
   ]
 }
