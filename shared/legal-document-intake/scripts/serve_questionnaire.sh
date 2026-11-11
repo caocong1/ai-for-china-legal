@@ -10,8 +10,8 @@
 # Needs python3, curl and cloudflared (macOS: brew install cloudflared).
 # If the host kills background processes when a command returns, run "start" with the host's
 # background option and keep it running until the answers are back.
-# The NEXT= line tells the agent to hand the link over at once: operators do not see text written
-# between two tool calls, so the link has to be the final message of the turn.
+# The NEXT= line tells the agent to report the link before doing anything else: in several sessions
+# the agent went straight on to later steps and the operator never got the link.
 set -euo pipefail
 
 usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
@@ -57,9 +57,9 @@ start)
   echo "STATE_DIR=$state"
   echo "HTTP_STATUS=$code"
   if [ "$code" = 200 ]; then
-    echo "NEXT=Reply to the operator now: QUESTIONNAIRE_URL on its own first line of the final message of this turn, then end the turn. Do not call any other tool first."
+    echo "NEXT=Before any other tool call, reply to the operator: say the questionnaire is published and give QUESTIONNAIRE_URL on its own line. You may then carry on with work that does not depend on the answers. Repeat the link in the final message of the turn."
   else
-    echo "NEXT=Run: $0 status $state until it shows 200, then reply to the operator with the link as the final message of the turn."
+    echo "NEXT=Run: $0 status $state until it shows 200, then reply to the operator with the link before any other step."
   fi
   ;;
 stop)
