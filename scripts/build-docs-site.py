@@ -247,15 +247,17 @@ def load():
 
 
 def order_skills(pid, skills):
-    """plugin.json 的顶层顺序；冷启动访谈排最后；shared 用固定顺序。"""
+    """plugin.json 的 metadata.skill_order 顺序；冷启动访谈排最后；shared 用固定顺序。"""
     if pid == 'shared':
         return sorted(skills, key=lambda s: SHARED_ORDER.index(s['id']) if s['id'] in SHARED_ORDER else 99)
     order = []
     pj = os.path.join(ROOT, pid, '.claude-plugin', 'plugin.json')
     if os.path.exists(pj):
-        for s in json.load(open(pj, encoding='utf-8')).get('skills', []):
-            parts = s.get('path', '').split('/')
-            if len(parts) == 3 and parts[0] == 'skills':
+        manifest = json.load(open(pj, encoding='utf-8'))
+        order = list(manifest.get('metadata', {}).get('skill_order', []))
+        for s in manifest.get('skills', []):  # 旧格式：对象数组（已不符合 Claude Code 清单规范）
+            parts = s.get('path', '').split('/') if isinstance(s, dict) else []
+            if len(parts) == 3 and parts[0] == 'skills' and parts[1] not in order:
                 order.append(parts[1])
     def key(s):
         if s['kind'] == 'setup':

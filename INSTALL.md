@@ -71,12 +71,16 @@ ln -sf /path/to/ai-for-china-legal/commercial-legal/skills/contract-review ~/.qw
 
 日常使用只需总路由与动态 intake：运行 `bash scripts/setup-claude-skills.sh`，在 `~/.claude/skills/` 创建两个符号链接；专项技能由总路由按需读取语料仓文件，不必逐个注册。卸载时删除这两个链接。
 
-插件方式：本项目有 `.claude-plugin/marketplace.json` 定义，符合 Claude Code 插件格式。但实际安装需要：
+插件方式：本项目有 `.claude-plugin/marketplace.json` 与 13 个 `plugin.json`。2026-11-16 起清单不再用 `skills` 对象数组（Claude Code 规定 `skills` 只能是目录路径，旧写法在 2.1.325 下报 `skills: Invalid input`，插件装不上），顶层 skill 由默认的 `skills/` 目录扫描注册，说明站排序写在 `metadata.skill_order`。子技能不注册为独立 skill：Claude Code 的技能清单预算约为上下文的 1%，281 个子技能会挤掉其他描述，由编排入口按路径读取即可。
 
-1. 将项目推送到 GitHub（当前在 Gitee）
-2. 通过 `claude plugin add` 安装
+改动清单后先校验：
 
-**此方式尚未验证。**
+```bash
+claude plugin validate .                 # 市场清单与 13 个插件
+claude plugin validate commercial-legal  # 单个插件
+```
+
+目前均为「Validation passed with warnings」（提示插件根目录的 `CLAUDE.md` 不会自动载入——它是实践配置，由 skill 显式读取；以及提交官方目录需要 LICENSE）。本地安装试用：`/plugin marketplace add <本仓库路径>`，再 `/plugin install <插件名>@ai-for-china-legal`。**插件方式的实际安装与使用尚未实测**，日常仍按上面的两个符号链接使用。
 
 ## 当前可用的 skill 列表
 
