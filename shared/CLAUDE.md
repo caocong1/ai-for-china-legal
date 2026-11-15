@@ -16,7 +16,7 @@ shared/
 │   └── references/
 │       ├── authoritative-sources.md   # 实测可访问的权威来源 URL（含税务 / 信用 / 公告源）
 │       ├── quality-gates.md           # 研究质量闸门
-│       ├── search-playbooks.md        # 专项搜索策略（保函、管辖、信用修复、用工合规、股权尽调、存量土地变性）
+│       ├── search-playbooks.md        # 专项搜索策略（保函、管辖、信用修复、用工合规、股权尽调、存量土地变性、征收析产、安全生产处罚、律所报价）
 │       └── source-policy.md           # 引用策略、原件与摘要规则、失败回退链
 ├── references/                        # 共享模板和 playbook
 │   ├── README.md

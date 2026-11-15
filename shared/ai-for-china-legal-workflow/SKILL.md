@@ -85,7 +85,10 @@ Intake 通过后，按交付物选择最具体的可用中国法 skill：
 - 建设工程、劳动、数据、知识产权等专业事项使用对应领域技能；
 - 股权交易 / 并购的目标公司法律尽调使用 `commercial-legal/skills/equity-transaction-dd`；整家公司或用工群体的劳动用工合规调查使用 `employment-legal/skills/workforce-compliance-dd`；两者共用 `shared/references/due-diligence-playbook.md`；
 - 重大税收违法失信、信用修复类意见使用 `regulatory-legal` 技能，并先读 `shared/research-gate/references/search-playbooks.md` 的信用修复 playbook；
+- 行政处罚应对（含安全生产事故罚款、事故调查报告与批复、陈述申辩与听证、行政复议与诉讼）使用 `regulatory-legal/skills/penalty-response`，先读 `regulatory-legal/skills/_shared/administrative-law-citations.md`（2026 年更新见 I 节，安全生产见 C.6）与 `search-playbooks.md` 的安全生产事故行政处罚 playbook（LWC-2026-0019 未路由到这里，未加载对应技能）；
+- 起诉状、答辩状、代理词、证据目录、财产保全与诉讼方案使用 `litigation-legal` 对应技能（答辩状与代理词各有装配步骤），结构见 `shared/references/document-structures.md`，拟提交法院或仲裁机构的另附《AI 辅助使用情况说明》（研究闸门「提交前核验」）。多份文书同时交付的，当事人、请求、事实与证据编号在各文书间逐一对账（LWC-2026-0021 一次交付 10 份文书，未读取文书结构与答辩装配）；
 - 存量土地变性（划拨补办出让、改变用途）、城市更新与低效用地再开发、以土地作价出资或合作开发房地产，使用 `construction-legal/skills/land-use-redevelopment`；涉及国有企业投资与参股的，并读 `commercial-legal/skills/_shared/transaction-procedure-citations.md` 第八节；
+- 律所服务报价、把中文文书翻译或改写为对外英文文书：没有专项技能，照样先做开工前确认（原稿待定数字、区间、称谓列为问题）；报价按 `search-playbooks.md` 的律所服务报价 playbook，英文对外文书按 `shared/references/document-delivery-qa.md` 5.6（LWC-2026-0018、0020）；
 - 不得用通用写作流程替代专项法律技能。
 
 ### 3. 研究闸门
@@ -130,3 +133,5 @@ Intake 通过后，按交付物选择最具体的可用中国法 skill：
 ## 恢复规则
 
 用户带回答案后（网页问卷生成的回复文字、微信文字、律师回填的 Word 问卷或其文件路径、提问工具的结果），按题号合并到原事项摘要，列出合并表，从暂停阶段继续。不得重新询问已解决事项，也不得重新开始整个工作流。只有新答案产生新的实质分支时，才允许最后一轮补充提问。律师中途发来自改稿或新材料、改变了底稿或任务的，重新输出一次 `INTAKE_DECISION`。
+
+上下文压缩或会话恢复后：重新读取 `../legal-document-intake/SKILL.md` 开头的「必做三件事」与研究闸门，核对 `INTAKE_DECISION` 是否已在可见回复中输出（以事项资料目录里的 `INTAKE_DECISION.md` 为准，压缩摘要的说法不作数）、问卷链接是否已交给操作员、交付前是否输出 `REVIEW_STATUS`；已经做过的不重复，已答复的不重复问。Claude Code 压缩后只为每个已调用的 skill 保留开头约 5,000 token，靠后的规则可能已不在上下文里。

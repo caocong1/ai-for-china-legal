@@ -1,6 +1,6 @@
 # 中国大陆法律源 — 实测可访问性与引用策略
 
-**验证日期**: 2026-05-26（2026-08-10 增补：商业库评估与官方源联邦路线见第 7 节，元典改为兜底定位，新增最高法公报/国家规章库条目；2026-10-15 增补：第 9 节税务 / 信用 / 上市公司公告源，源于 2026-09-13 实测）
+**验证日期**: 2026-05-26（2026-08-10 增补：商业库评估与官方源联邦路线见第 7 节，元典改为兜底定位，新增最高法公报/国家规章库条目；2026-10-15 增补：第 9 节税务 / 信用 / 上市公司公告源，源于 2026-09-13 实测；2026-11-16 增补：6.2 节元典 MCP 分类端点、7.1 节北大法宝 CLI 0.4.0 工具名，均据官方文档，未在本仓实测）
 **验证环境**: WebFetch（HTML → markdown）+ WebSearch（headless Linux）
 
 ---
@@ -82,7 +82,19 @@
 
 **API Key**：未配置 `YUANDIAN_API_KEY` 时首次调用返回「需要元典 API Key」提示——向用户索取后以 `apiKey` 参数重试，连接器临时保存到系统临时目录（0600），后续调用免带。
 
-**2026-10 调研**：元典已发布官方 DSH 插件（`yuandian_dsh_plugin`，MIT，2026-10-02，要求 DSH ≥0.1.2-rc.1 <0.2.0）和统一 MCP 端点 `open.chineselaw.com/mcp`（法规、案例、企业 26 接口、证券），OAuth 或 API key；未实测。
+**2026-10 调研**：元典已发布官方 DSH 插件（`yuandian_dsh_plugin`，MIT，2026-10-02，要求 DSH ≥0.1.2-rc.1 <0.2.0）；未实测。
+
+**MCP 端点（2026-11-16 读官方文档 `open.chineselaw.com/llms-full.txt`（2026-11-13 生成）与 `/mcp-config` 页面；未在本仓实测）**：MCP 为 Streamable HTTP 的无状态 POST 模式，请求头 `Authorization: Bearer <API Key>` 与 `Accept: application/json, text/event-stream`（initialize 也要带）；不支持 GET / SSE，GET 返回 405。按类别分 5 个端点：
+
+| Server | 类别 | 端点 |
+|---|---|---|
+| `yuandian-law` | 法律法规 | `https://open.chineselaw.com/mcp/law/stream` |
+| `yuandian-case` | 案例文书 | `https://open.chineselaw.com/mcp/case/stream` |
+| `yuandian-company` | 企业信息 | `https://open.chineselaw.com/mcp/company/stream` |
+| `yuandian-securities` | 证券合规（上市公司公告、监管案例、证券法规与法条） | `https://open.chineselaw.com/mcp/securities/stream` |
+| `yuandian-hallucination` | 幻觉校验（只暴露幻觉检测与余额查询工具） | `https://open.chineselaw.com/mcp/hallucination/stream` |
+
+兼容入口 `https://open.chineselaw.com/mcp`，文档称启用时可暴露全部工具。官方 `mcpServers` 样例为每个 server 写 `"type": "http"`、`url` 和上述两个请求头，文档列出的可直接调用的客户端含 Claude、Codex、Cursor 等；只做引用核验时可以只接 `yuandian-hallucination`。幻觉校验的工具名不在公开接口目录中（2026-11-16 查询公开目录共 40 个接口，无此类），是否仍为 VIP 专属未核实。官方另提供统一 Skill `prc-legal-research`（`/downloads/prc-legal-research.zip`）：首次调用前实际探测对应 MCP，连接失败标 `[连接器未核验]` 并停止该分支；「未命中」只代表该次查询及返回上限内未命中。本仓 `connectors/yuandian` 调用的是 REST 接口（`/open/{routeKey}`，`X-API-Key`），不经上述 MCP 端点。
 
 ### 6.3 rmfyalk（人民法院案例库，A 级官方案例源，需登录）
 
@@ -102,8 +114,8 @@
 
 | 产品 | 结论 | 说明 |
 |------|------|------|
-| 北大法宝 MCP (mcp.pkulaw.com) | 唯一建议试用的校验型辅助源 | 法规时效/版本校验、法条案号识别、官方源漏检补召回；支持 MCP/CLI；自助充值最低档约 18 元，验证无效即停。2026-09 起为 MCP 2.0，含 `pkulaw-citation-validator`、`pkulaw-case-number-recognition`、`pkulaw-law-recognition` 等服务器，Bearer token，CLI 调用不消耗 LLM token（2026-10-15 调研，未实测；接入后须列入客户材料外传提示） |
-| 元典开放平台 | 兜底/最后选择 | 见 6.2；赠送积分 2026-09 到期后冷藏；2026-10 有官方 DSH 插件 |
+| 北大法宝 MCP (mcp.pkulaw.com) | 唯一建议试用的校验型辅助源 | 法规时效/版本校验、法条案号识别、官方源漏检补召回；支持 MCP/CLI；自助充值最低档约 18 元，验证无效即停。2026-09 起为 MCP 2.0，MCP 与 CLI 共用一个 Bearer Token，CLI 调用不经 LLM、不消耗 LLM token；CLI 0.4.0（2026-11-06）起命令直接写网关工具名，旧服务名与旧工具名 2027-02-03 起失效，工具表见 7.1（未在本仓实测；接入后须列入客户材料外传提示） |
+| 元典开放平台 | 兜底/最后选择 | 见 6.2；赠送积分 2026-09 到期后冷藏；2026-10 有官方 DSH 插件；MCP 现按类别分 5 个端点（含独立的幻觉校验端点） |
 | 企查查法律数据 MCP (agent.qcc.com/legal) | 第二校验源 + 企业数据（GSXT 替代） | 10 个工具含法条 / 案号引用核验（`get_legal_citation_verify` / `get_judicial_citation_verify`）；企业数据为另一 MCP；社区 DSH OAuth 插件（MIT，2026-08-19，要求 `dsh-mcp-client ^0.1.0-rc.6`）；付费；2026-10-15 调研，未实测 |
 | 得理开放平台 | 观察 | 预付费 API（判决、法规、评注、专利、商标），企业账号 10 并发、个人 1 并发；MCP 支持仅见搜索摘要、页面未证实 |
 | 法信 | 不作数据源 | 人民法院出版社独家内容（理解与适用、审判指导参考）确有增量，但服务协议禁止系统提取/建库，只适合人工查阅 |
@@ -112,6 +124,28 @@
 | 威科先行 / 律商联讯 | 不推荐 | 中国法数据无个人自助 API |
 
 **官方源联邦检索路线（主方案）**：flk（已接入 law-database）→ 国家行政法规库 xzfg.moj.gov.cn → 国家规章库 gov.cn/zhengce/xxgk/gjgzk → 国务院政策文件库 sousuo.www.gov.cn/zcwjk → 人民法院案例库 rmfyalk（2026-08 曾实测公开 JSON API 可用；此后检索、详情接口匿名返回 401，须本人登录，见 6.3）→ 最高法公报 gongbao.court.gov.cn（2026-08 实测 502，待复测）/ 最高检发布厅 spp.gov.cn。
+
+### 7.1 北大法宝 MCP / CLI 工具名（2026-11-16 读 `@pkulaw/mcp-cli` 0.4.0 官方 npm 包；未在本仓实测）
+
+- 包：`@pkulaw/mcp-cli`（MIT，源码 gitee.com/pkulaw/pkulaw-mcp-cli），0.4.0 于 2026-11-06 发布到 npm（包内 CHANGELOG 记 2026-11-05）；命令 `pkulaw-mcp`，要求 Node ≥ 18。
+- 鉴权：`Authorization: Bearer <Access Token>`（mcp.pkulaw.com 控制台获取），网关 `https://apim-gateway.pkulaw.com`；环境变量 `PKULAW_MCP_AUTHORIZATION` 优先于 `~/.pkulaw/mcp/config.json`。
+- 0.4.0 起业务命令直接写网关工具名（如 `pkulaw-mcp verify_law_citations …`），成功时标准输出只有业务 JSON；`--args-json` 整包传参，避免 `120.1` 这类条号和文号被改型。**旧的「服务 id + 旧工具名」命令和 `init`、`update`、`check` 在 2027-02-03 之前仍可用（stderr 提示新写法），当天起按未知命令失败。**
+
+| 能力 | 工具 | 网关路径 |
+|---|---|---|
+| 修正生成幻觉（法条与司法解释引用校验） | `verify_law_citations`（入参 `user_law`、`answer_law`、`prompt`） | `/pku_citation_validator/mcp` |
+| 法条识别与溯源 | `recognize_law_citations` | `/law_recognition/mcp` |
+| 案号识别与溯源 | `recognize_case_numbers` | `/case_number_recognition/mcp` |
+| 精准查找法条 | `get_law_article`、`get_law_articles_by_range` | `/mcp-fatiao/mcp` |
+| 法规与法条沿革 | `list_law_versions`、`list_related_legal_materials`、`get_law_article_history`、`diff_law_article_versions`（同一条两个版本的逐字差异） | `/pkulaw-statute-history/mcp` |
+| 法规检索 | `search_laws`、`search_law_articles`（语义）；`search_laws_by_keyword`、`search_law_articles_by_keyword`（关键词） | `/mcp-law-search-service/mcp`、`/mcp-law/mcp` |
+| 案例检索 | `search_cases`（语义）；`search_cases_by_keyword`（关键词） | `/mcp-case-search-service/mcp`、`/mcp-case/mcp` |
+| 检察文书、行政执法文书检索 | `search_procuratorate`、`search_enforcement` | `/pkulaw-procuratorate-doc/mcp`、`/pkulaw-enforcement-doc/mcp` |
+| 法宝超链 | `add_law_links` | `/add-doc-link/mcp` |
+| 积分与开通（不扣积分） | `get_points_balance`、`list_entitlements`、`get_points_usage` | `/pkulaw-account/mcp` |
+| 问题反馈 | `submit_feedback`（README：只在用户明确同意后调用，不放进自动化脚本） | `/pkulaw-feedback/mcp` |
+
+聚合入口 `pkulaw-search`（`/mcp-law-agg/mcp`）与上表工具重名，CLI 不单独注册。线上工具与字段以 `pkulaw-mcp tools list --json` 和 `pkulaw-mcp <工具名> --help` 为准。沿革工具可用于 `source-policy.md` 第 4 项的版本核对，结论仍回官方原文确认；调用时查询文本会发送到北大法宝网关，含客户材料的按外传处理。
 
 ## 8. 重测信号
 
