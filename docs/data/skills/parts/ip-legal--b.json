@@ -135,6 +135,7 @@
             "三档结论各有处理：受保护的，继续认定类型并登记；存疑的，标注并建议咨询律师、谨慎登记；不受保护的，登记没有意义，可考虑商业秘密、专利等其他保护。",
             "视听作品是 2020 年修正后对「电影作品和以类似摄制电影的方法创作的作品」的新名称。",
             "源代码、目标代码、软件设计文档认定为计算机软件后，走软件著作权登记；软件的技术文档、用户手册单独登记的，按文字作品处理。",
+            "集成电路布图设计不作「其他作品」的示例：另依《集成电路布图设计保护条例》（2026-07-23 国务院令第 842 号修订，2026-10-15 施行）保护，专有权经国家知识产权局登记产生（第12条，已核实 2026-11-16）。",
             "实用艺术品分开判断：有独立欣赏价值的艺术性外观可按美术作品保护，纯实用功能部分不受保护，并建议同时考虑外观设计专利 [待验证具体判断标准]；纯功能性设计（如工业品的功能性形状）通常不受著作权保护，建议考虑外观设计或实用新型专利。",
             "AI 生成内容：著作权法对其是否具有独创性没有明确规定；2023 年以来部分法院对有 AI 辅助、但有人工创作成分的作品给予保护 [待验证]。",
             "汇编作品整体的选择与编排可受保护，但被汇编的各部分著作权要单独判断（可能涉及许可）；改编、翻译、注释等衍生作品，要核实对原作品的改编是否取得原权利人授权。",
@@ -349,8 +350,8 @@
         "ip-legal/skills/copyright-registration/registration-materials/SKILL.md",
         "ip-legal/skills/copyright-registration/registration-process/SKILL.md"
       ],
-      "source_commit": "102f91692024402c0661732192097ff69753551b",
-      "source_date": "2026-11-03"
+      "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+      "source_date": "2026-11-16"
     },
     {
       "id": "trademark-search",
@@ -705,8 +706,8 @@
         "ip-legal/skills/trademark-search/goods-services-classification/SKILL.md",
         "ip-legal/skills/trademark-search/prior-rights-obstacles/SKILL.md"
       ],
-      "source_commit": "102f91692024402c0661732192097ff69753551b",
-      "source_date": "2026-11-03"
+      "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+      "source_date": "2026-11-16"
     }
   ]
 }

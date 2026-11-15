@@ -388,8 +388,8 @@
         "ip-legal/skills/ip-clearance/copyright-tradename-domain-clearance/SKILL.md",
         "ip-legal/skills/ip-clearance/clearance-risk-report/SKILL.md"
       ],
-      "source_commit": "102f91692024402c0661732192097ff69753551b",
-      "source_date": "2026-11-03"
+      "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+      "source_date": "2026-11-16"
     },
     {
       "id": "patent-analysis",
@@ -502,7 +502,7 @@
         },
         {
           "name": "行业识别",
-          "rule": "医药生物（药品专利链接 [待验证]、基因数据保护）、互联网软件（软件可专利性、与软件著作权竞合）、半导体（布图设计单独立法 [待验证]）、制造机械（实用新型与发明组合布局、专利群）须加查特殊规则，标「行业需核实（主管部门规定）」。"
+          "rule": "医药生物（药品专利链接 [待验证]、基因数据保护）、互联网软件（软件可专利性、与软件著作权竞合）、半导体（集成电路布图设计专有权与专利的交叉：《集成电路布图设计保护条例》2026-07-23 国务院令第 842 号修订、2026-10-15 施行，登记产生、保护期 10 年，已核实）、制造机械（实用新型与发明组合布局、专利群）须加查特殊规则，标「行业需核实（主管部门规定）」。"
         },
         {
           "name": "发送对象检查",
@@ -754,8 +754,8 @@
         "ip-legal/skills/patent-analysis/doctrine-of-equivalents/SKILL.md",
         "ip-legal/skills/patent-analysis/prior-art-defense/SKILL.md"
       ],
-      "source_commit": "102f91692024402c0661732192097ff69753551b",
-      "source_date": "2026-11-03"
+      "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+      "source_date": "2026-11-16"
     }
   ]
 }

@@ -372,8 +372,8 @@
         "construction-legal/skills/contract-review/price-settlement/SKILL.md",
         "construction-legal/skills/contract-review/breach-termination/SKILL.md"
       ],
-      "source_commit": "102f91692024402c0661732192097ff69753551b",
-      "source_date": "2026-11-03"
+      "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+      "source_date": "2026-11-16"
     },
     {
       "id": "payment-dispute",
@@ -684,7 +684,7 @@
       "shared_refs": [
         {
           "file": "construction-legal/skills/_shared/construction-law-citations.md",
-          "why": "黑白合同、折价补偿、逾期不答复、利息垫资、优先受偿权、质量抗辩规则以此为准"
+          "why": "黑白合同、折价补偿、逾期不答复、利息垫资、优先受偿权、质量抗辩规则以此为准；发包人为房地产开发企业并进入破产程序的，欠付工程价款的申报路径见其中收录的开发商破产案件纪要（法〔2026〕137号第 21 条：一般由承包人申报，承包人转包、违法分包或出借资质且未申报全部价款的，实际施工人可在欠付范围内代位申报，不含管理费、挂靠费）"
         },
         {
           "file": "construction-legal/skills/_shared/legal-basis-conventions.md",
@@ -738,8 +738,8 @@
         "construction-legal/skills/payment-dispute/interest-advance-funding/SKILL.md",
         "construction-legal/skills/payment-dispute/priority-payment-right/SKILL.md"
       ],
-      "source_commit": "102f91692024402c0661732192097ff69753551b",
-      "source_date": "2026-11-03"
+      "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+      "source_date": "2026-11-16"
     }
   ]
 }
