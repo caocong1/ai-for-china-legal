@@ -11,7 +11,7 @@ Spec (UTF-8 JSON):
 {
   "title": "××项目法律备忘录待确认问题",            # page heading
   "subtitle": "致承办律师｜2026-11-05｜建议确认 2 题……",
-  "reply_header": "【××项目问卷答复】",              # first line of the generated reply
+  "reply_header": "【××项目问卷答复】",              # first line of the reply, followed by 「（共 N 题）」
   "notes": ["代称：A公司＝委托方；……"],              # optional lines under the fill-in instructions
   "sections": [
     {"heading": "建议确认", "questions": [
@@ -99,8 +99,9 @@ JS = """
   function val(n) { var e = document.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : ''; }
   function note(n) { var e = document.querySelector('[name="' + n + '"]'); return e ? e.value.trim() : ''; }
   document.getElementById('gen').addEventListener('click', function () {
-    var parts = [REPLY_HEADER];
-    document.querySelectorAll('.q').forEach(function (q) {
+    var qs = document.querySelectorAll('.q');
+    var parts = [REPLY_HEADER + '（共 ' + qs.length + ' 题）'];
+    qs.forEach(function (q) {
       var id = q.getAttribute('data-id'), kind = q.getAttribute('data-kind');
       var head = q.getAttribute('data-head');
       if (head) parts.push('— ' + head + ' —');
