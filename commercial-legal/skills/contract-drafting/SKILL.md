@@ -115,7 +115,7 @@ requirements-intake → framework-design → clause-drafting → risk-self-check
 
 ### 动态 Intake 与输出确认
 
-完整流程第一步必须读取 `shared/legal-document-intake/SKILL.md`。用户已经给出的格式、路径和材料不得重复询问；有安全实践默认值时直接采用并说明。只有影响合同结构的必须项未解决，或写入目标不明/可能覆盖原件时才输出 `[CLARIFY:]` 并暂停。
+完整流程第一步必须读取 `shared/legal-document-intake/SKILL.md`：开工前列出会改变合同结构与条款的问题，在回复中输出 `INTAKE_DECISION`，并按其提问方式提问（直接问，或生成问卷）；只在思考里判断「信息够了」不算完成。用户已经给出的格式、路径和材料不得重复询问；有安全实践默认值时直接采用并说明；必须确认项未解决的，受影响部分暂停。
 
 ### 先检索、后结论
 
