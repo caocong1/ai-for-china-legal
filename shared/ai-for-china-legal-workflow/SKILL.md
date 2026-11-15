@@ -17,7 +17,7 @@ description: >
 
 # AI for China Legal 总路由
 
-本文中 `shared/…`、`<plugin>/skills/…` 等路径都相对语料仓根目录（本目录的上两级）。经符号链接安装到 `~/.claude/skills` 或 `~/.codex/skills` 时，先解析本目录的真实路径，再定位语料仓。
+本文中 `shared/…`、`<plugin>/skills/…` 等路径都相对语料仓根目录（本目录的上两级）。经符号链接安装到 `~/.claude/skills` 或 `~/.codex/skills` 时，先解析本目录的真实路径，再定位语料仓，例如 `python3 -c "import os;print(os.path.dirname(os.path.dirname(os.path.realpath(os.path.expanduser('~/.claude/skills/ai-for-china-legal-workflow')))))"`；不要从符号链接所在目录往上数（LWC-2026-0018 曾因此多退一级）。
 
 ## 触发约定
 
@@ -89,6 +89,7 @@ Intake 通过后，按交付物选择最具体的可用中国法 skill：
 - 起诉状、答辩状、代理词、证据目录、财产保全与诉讼方案使用 `litigation-legal` 对应技能（答辩状与代理词各有装配步骤），结构见 `shared/references/document-structures.md`，拟提交法院或仲裁机构的另附《AI 辅助使用情况说明》（研究闸门「提交前核验」）。多份文书同时交付的，当事人、请求、事实与证据编号在各文书间逐一对账（LWC-2026-0021 一次交付 10 份文书，未读取文书结构与答辩装配）；
 - 存量土地变性（划拨补办出让、改变用途）、城市更新与低效用地再开发、以土地作价出资或合作开发房地产，使用 `construction-legal/skills/land-use-redevelopment`；涉及国有企业投资与参股的，并读 `commercial-legal/skills/_shared/transaction-procedure-citations.md` 第八节；
 - 律所服务报价、把中文文书翻译或改写为对外英文文书：没有专项技能，照样先做开工前确认（原稿待定数字、区间、称谓列为问题）；报价按 `search-playbooks.md` 的律所服务报价 playbook，英文对外文书按 `shared/references/document-delivery-qa.md` 5.6（LWC-2026-0018、0020）；
+- 修改轮（以律师返回稿为底稿、按新材料调整）同样读取领域技能与引用库，核对引用库的现行状态与常见错引；不能只加载总路由与开工前确认（LWC-2026-0014 的修改轮漏读，清单先漏列了已修订的文件）；
 - 不得用通用写作流程替代专项法律技能。
 
 ### 3. 研究闸门
