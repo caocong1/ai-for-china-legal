@@ -14,7 +14,7 @@
 | L1(备份) | 法律法规 | `flk.npc.gov.cn` | ❌ 页面不可 WebFetch；✅ JSON 接口可直连（`/law-search/search/list`、`flfgDetails?bbbs=`、`download/pc`、`enumData`，无 key 无验证码，2026-10 调研） | 动态 SPA；旧 `/api/` 已下线，`law-database` 连接器已改用 JSON 接口 |
 | L2 | 入库案例 | `rmfyalk.court.gov.cn` | JSON API（需登录） | ✅ rmfyalk 连接器（共道账号登录后检索/详情；收录统计接口匿名可用） |
 | L2 | 指导/公报/典型案例 | `www.court.gov.cn/shenpan/gengduo/` 等 | WebFetch | ✅ |
-| L2 | 最高法公报 | `gongbao.court.gov.cn` | WebFetch | ✅ http 协议可抓（https 被奇安信云 WAF 按客户端指纹拦截返回 502，浏览器正常） |
+| L2 | 最高法公报 | `gongbao.court.gov.cn` | WebFetch / 浏览器 | ⚠️ 时好时坏：2026-08 经 http 协议可抓（https 被 WAF 拦截返回 502）；2026-09-13 实测 curl 与网页抓取均被 JS 防护拦截，2026-11-04 实测仍未能直读（LWC-2026-0012 的公报案例只能依转载核对）。以最近一次实测为准（见第 9 节）；抓不到原文的公报案例只按转载标「二手来源」，不作为已核实依据 |
 | L3 | 裁判文书网 | `wenshu.court.gov.cn` | ⚠️ 检索需登录 | wenshu 浏览器连接器（本人扫码登录后人速检索，已实测可用）或转地方法院 |
 | L3(替代) | 地方法院公开判决 | 各省高院/中院/金融法院官网 | WebFetch + site: | ✅ |
 | L4 | 监管文件 | `www.gov.cn`、各监管局 | WebFetch + site: | ✅ |
@@ -111,7 +111,7 @@
 | 法意 MCP (mcp.lawyee.net) | 观察 | 注册建设中，服务尚未开放 |
 | 威科先行 / 律商联讯 | 不推荐 | 中国法数据无个人自助 API |
 
-**官方源联邦检索路线（主方案）**：flk（已接入 law-database）→ 国家行政法规库 xzfg.moj.gov.cn → 国家规章库 gov.cn/zhengce/xxgk/gjgzk → 国务院政策文件库 sousuo.www.gov.cn/zcwjk → 人民法院案例库 rmfyalk（公开 JSON API 已实测可用，无登录无验证码）→ 最高法公报 gongbao.court.gov.cn（2026-08 实测 502，待复测）/ 最高检发布厅 spp.gov.cn。
+**官方源联邦检索路线（主方案）**：flk（已接入 law-database）→ 国家行政法规库 xzfg.moj.gov.cn → 国家规章库 gov.cn/zhengce/xxgk/gjgzk → 国务院政策文件库 sousuo.www.gov.cn/zcwjk → 人民法院案例库 rmfyalk（2026-08 曾实测公开 JSON API 可用；此后检索、详情接口匿名返回 401，须本人登录，见 6.3）→ 最高法公报 gongbao.court.gov.cn（2026-08 实测 502，待复测）/ 最高检发布厅 spp.gov.cn。
 
 ## 8. 重测信号
 
@@ -120,7 +120,7 @@
 - WebFetch `court.gov.cn` 任一示例 URL 返回 4xx/5xx
 - `flk.npc.gov.cn` 重新可被 WebFetch 抓到内容（可能改为 SSR）
 - `wenshu.court.gov.cn` 恢复正常
-- `gongbao.court.gov.cn` https 对非浏览器客户端恢复可用（2026-08 奇安信云 WAF 按客户端指纹拦截 curl 返回 502；当前经 http 协议正常抓取，若 http 亦失效需重测）
+- `gongbao.court.gov.cn`：2026-08 经 http 协议可抓；2026-09-13 实测被 JS 防护拦截，2026-11-04 实测仍未能直读。可达性以第 9 节最近一次实测为准，每次使用前重测
 - 有 X server 环境可用（届时可测试 chrome-devtools 抓取动态页）
 - `fgk.chinatax.gov.cn` 任一规章全文或附件返回 4xx/5xx
 - 巨潮资讯网 / 深交所公告接口对非浏览器客户端恢复可用（届时东方财富回退可降级为备选）
