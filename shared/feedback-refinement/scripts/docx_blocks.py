@@ -10,6 +10,8 @@
 标题层级取段落或样式的 outlineLvl，或样式名「heading N / 标题 N」。全文都没有时（律所模板常见），
 按自动编号格式或段首手写编号推断：「一、」为 0，「（一）」为 1，「1.」为 2；只认 40 字以内、
 不以句读结尾的段落，目录行、审阅文件清单、声明条款等不会被当成标题。
+文本按接受全部修订后的视图读取（删除的文字不计，移动修订只在新位置计一次）；文件含未处理修订或批注的，
+另打印一行计数，提醒操作员这不是净稿。
 """
 import json
 import re
@@ -96,9 +98,18 @@ def numbered_level(text, ref, nums):
     return None
 
 
+def walk(el):
+    """按文档顺序遍历，跳过移动修订的原位置（w:moveFrom）：接受修订后那段文字只在新位置出现。"""
+    for ch in el:
+        if ch.tag == W + "moveFrom":
+            continue
+        yield ch
+        yield from walk(ch)
+
+
 def ptext(p):
     parts = []
-    for el in p.iter():
+    for el in walk(p):
         if el.tag == W + "t":
             parts.append(el.text or "")
         elif el.tag == W + "tab":
@@ -108,6 +119,24 @@ def ptext(p):
         elif el.tag == W + "footnoteReference":
             parts.append("[^%s]" % el.get(W + "id"))
     return "".join(parts)
+
+
+REV_TAGS = (("ins", "插入"), ("del", "删除"), ("moveTo", "移动"), ("rPrChange", "格式"), ("pPrChange", "段落格式"))
+
+
+def review_marks(z):
+    """未处理的修订与批注计数。比对读的是接受全部修订后的文本，有未处理修订时要告诉操作员。"""
+    counts = {k: 0 for k, _ in REV_TAGS}
+    for part in ("word/document.xml", "word/footnotes.xml"):
+        if part in z.namelist():
+            for el in ET.fromstring(z.read(part)).iter():
+                tag = el.tag.replace(W, "")
+                if tag in counts:
+                    counts[tag] += 1
+    comments = 0
+    if "word/comments.xml" in z.namelist():
+        comments = sum(1 for _ in ET.fromstring(z.read("word/comments.xml")).iter(W + "comment"))
+    return counts, comments
 
 
 def main(src, dst):
@@ -150,6 +179,11 @@ def main(src, dst):
         for b in blocks:
             fh.write(json.dumps(b, ensure_ascii=False) + "\n")
     print("%s: %d blocks" % (src, len(blocks)))
+    counts, comments = review_marks(z)
+    if sum(counts.values()) or comments:
+        detail = "、".join("%s %d" % (label, counts[k]) for k, label in REV_TAGS if counts[k])
+        print("%s: 含未处理修订 %d 处（%s）、批注 %d 条；比对按接受全部修订后的文本进行，批注另行逐条阅读"
+              % (src, sum(counts.values()), detail or "无", comments))
 
 
 if __name__ == "__main__":
