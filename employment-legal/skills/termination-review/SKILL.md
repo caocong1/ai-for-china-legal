@@ -59,11 +59,17 @@ argument-hint: "[解雇原因] [劳动者情况] [工龄X年] [工作地点]"
 | 孕期/产期/哺乳期（女职工三期） | ☐ 是🔴 / ☐ 否 |
 | 工伤/职业病丧失或部分丧失劳动能力 | ☐ 是🔴 / ☐ 否 |
 | 接触职业病危害作业未做离岗前检查/诊断观察期 | ☐ 是🔴 / ☐ 否 |
-| 连续工作满15年且距退休不足5年（`[待验证]`）| ☐ 是🔴 / ☐ 否 |
+| 连续工作满15年且距退休不足5年（《劳动合同法》第42条第（五）项，已核实）| ☐ 是🔴 / ☐ 否 |
 
 > **注意**：禁止解除情形仅限制**非过失性辞退**和**经济性裁员**，
 > 不影响**过失性辞退**（劳动者有真实过错时）。
 > 详细分析由 `grounds-legality` 子技能执行。
+
+**专项清单（命中即读）**：
+
+- 员工患精神障碍（含抑郁症），或伴有失联、谩骂威胁、以离职为条件索要补偿、拟签协议离职的 → `employment-legal/skills/_shared/mental-illness-employee-checklist.md`（八项逐一核对，附书面回复「不写什么」）；
+- 医疗期分档、医疗期满处理、医疗补助费与病残津贴 → `employment-legal/skills/leave-management/sick-leave-medical-period/SKILL.md`；
+- 航空空勤人员因健康或资质原因停飞后的调岗、解除 → `employment-legal/skills/_shared/aviation-employment-anchors.md`。
 
 ---
 

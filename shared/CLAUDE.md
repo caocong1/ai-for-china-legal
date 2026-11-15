@@ -20,7 +20,7 @@ shared/
 │       └── source-policy.md           # 引用策略、原件与摘要规则、失败回退链
 ├── references/                        # 共享模板和 playbook
 │   ├── README.md
-│   ├── document-structures.md         # 诉讼文书结构模板；法律备忘录（致客户）骨架与写法
+│   ├── document-structures.md         # 诉讼文书结构模板；法律备忘录（致客户）、解散清算意见书、研究文档（非正式意见）骨架
 │   ├── guarantee-bond-playbook.md     # 保函/担保案件专用 playbook
 │   ├── subject-qualification-traps.md # 主体资格陷阱清单
 │   ├── due-diligence-playbook.md      # 尽调 / 合规调查数据结构与闸门
