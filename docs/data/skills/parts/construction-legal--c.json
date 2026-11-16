@@ -372,7 +372,7 @@
         "construction-legal/skills/contract-review/price-settlement/SKILL.md",
         "construction-legal/skills/contract-review/breach-termination/SKILL.md"
       ],
-      "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+      "source_commit": "670764282ac3fff588947a64fc8aba2ad5023c7e",
       "source_date": "2026-11-16"
     },
     {
@@ -738,7 +738,7 @@
         "construction-legal/skills/payment-dispute/interest-advance-funding/SKILL.md",
         "construction-legal/skills/payment-dispute/priority-payment-right/SKILL.md"
       ],
-      "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+      "source_commit": "670764282ac3fff588947a64fc8aba2ad5023c7e",
       "source_date": "2026-11-16"
     }
   ]

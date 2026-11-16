@@ -86,7 +86,7 @@
         "「文书风格」中合同审查意见书、工程款函件、争议分析、商品房审查报告的风格和成果存放位置，决定各流程最终成果的结构与交付形式。"
       ]
     },
-    "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+    "source_commit": "670764282ac3fff588947a64fc8aba2ad5023c7e",
     "source_date": "2026-11-16"
   },
   "skills": [
@@ -764,7 +764,7 @@
         "construction-legal/skills/cold-start-interview/risk-escalation/SKILL.md",
         "construction-legal/skills/cold-start-interview/style-local-rules/SKILL.md"
       ],
-      "source_commit": "7890473bbcfa7e3aa7091c61f068d98a030ad640",
+      "source_commit": "670764282ac3fff588947a64fc8aba2ad5023c7e",
       "source_date": "2026-11-16"
     }
   ]
