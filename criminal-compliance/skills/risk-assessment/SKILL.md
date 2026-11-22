@@ -21,6 +21,8 @@ description: 刑事风险评估编排入口 — 将刑事风险评估拆分为�
 
 ## 前置：加载实践配置
 
+**开工前**：遵循 `shared/legal-document-intake/SKILL.md`，列出会改变成果的问题，在回复中输出 `INTAKE_DECISION` 并提问（直接问，或生成问卷）；只在思考里判断「信息够了」不算完成。形成结论前按 `shared/research-gate/SKILL.md` 核对法条、司法解释与规范性文件的现行版本。
+
 ### 读取 criminal-compliance/CLAUDE.md
 
 在启动任何子技能前，读取 `criminal-compliance/CLAUDE.md` 加载以下关键配置：

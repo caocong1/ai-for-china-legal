@@ -30,6 +30,8 @@ argument-hint: "[企业行业/业务模式描述] [关注的犯罪风险类型�
 
 ## 前置：加载实践配置
 
+**开工前**：遵循 `shared/legal-document-intake/SKILL.md`，列出会改变成果的问题，在回复中输出 `INTAKE_DECISION` 并提问（直接问，或生成问卷）；只在思考里判断「信息够了」不算完成。形成结论前按 `shared/research-gate/SKILL.md` 核对法条、司法解释与规范性文件的现行版本。
+
 在开始实质性工作前，读取 `criminal-compliance/CLAUDE.md`：
 
 1. 检查关键字段是否含 `[PLACEHOLDER]`：
@@ -134,10 +136,10 @@ argument-hint: "[企业行业/业务模式描述] [关注的犯罪风险类型�
 
 | 顺序 | 子技能 | 职责 | 路径 | 单独触发 |
 |------|-------|------|------|---------|
-| 1 | **unit-crime-constitution** | 单位犯罪构成识别：单位犯罪三要素（第30条建议复核）、双罚制（第31条建议复核）、单位犯罪与个人犯罪借用单位名义的识别表、直接负责主管人员与其他直接责任人员区分 | `skills/corporate-crime/unit-crime-constitution/SKILL.md` | `/criminal-compliance:unit-crime-constitution` |
-| 2 | **common-unit-crime-types** | 常见单位犯罪类型：七大类（走私/金融/税务/商业贿赂/市场扰乱/环保/安全生产）各罪名构成要件（条号均 `[条号待验证]`）、行业犯罪风险映射表、重点预防优先级 | `skills/corporate-crime/common-unit-crime-types/SKILL.md` | `/criminal-compliance:common-unit-crime-types` |
+| 1 | **unit-crime-constitution** | 单位犯罪构成识别：单位犯罪三要素（第30条，已核实）、双罚制（第31条，已核实）、单位犯罪与个人犯罪借用单位名义的识别表、直接负责主管人员与其他直接责任人员区分 | `skills/corporate-crime/unit-crime-constitution/SKILL.md` | `/criminal-compliance:unit-crime-constitution` |
+| 2 | **common-unit-crime-types** | 常见单位犯罪类型：七大类（走私/金融/税务/商业贿赂/市场扰乱/环保/安全生产）各罪名构成要件（条号已核实的写出处，其余 `[条号待验证]`）、行业犯罪风险映射表、重点预防优先级 | `skills/corporate-crime/common-unit-crime-types/SKILL.md` | `/criminal-compliance:common-unit-crime-types` |
 | 3 | **internal-control-prevention** | 内控与防范机制：七类合规政策优先级、八条普适禁止行为红线、八类高风险业务流程管控（采购/销售/财务税务/招投标/关联交易/对外捐赠/外包/危废）、不相容职务分离、举报机制 | `skills/corporate-crime/internal-control-prevention/SKILL.md` | `/criminal-compliance:internal-control-prevention` |
-| 4 | **incident-response** | 涉案应对：涉案苗头至初期合规应对、强制升级律师机制（四类情形紧急度表）、合规可为不可为边界、自首（第67条建议复核）与立功（第68条建议复核）路径、认罪认罚从宽选项、路由至合规不起诉 | `skills/corporate-crime/incident-response/SKILL.md` | `/criminal-compliance:incident-response` |
+| 4 | **incident-response** | 涉案应对：涉案苗头至初期合规应对、强制升级律师机制（四类情形紧急度表）、合规可为不可为边界、自首（第67条，已核实）与立功（第68条，已核实）路径、认罪认罚从宽选项、路由至合规不起诉 | `skills/corporate-crime/incident-response/SKILL.md` | `/criminal-compliance:incident-response` |
 
 **顺序说明**：构成识别在前（建立法律框架认识）→ 常见类型（识别行业重点风险）→ 内控机制（建立预防体系）→ 涉案应对（触发涉案苗头时的应急路径）。**前三个子技能为事前预防；涉案应对子技能在事前学习时可阅读，出现真实涉案情形时须由律师主导**。
 

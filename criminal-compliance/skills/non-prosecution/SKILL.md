@@ -30,6 +30,8 @@ argument-hint: "[企业涉嫌罪名描述] [当前案件状态（苗头/立案/�
 
 ## 前置：加载实践配置
 
+**开工前**：遵循 `shared/legal-document-intake/SKILL.md`，列出会改变成果的问题，在回复中输出 `INTAKE_DECISION` 并提问（直接问，或生成问卷）；只在思考里判断「信息够了」不算完成。形成结论前按 `shared/research-gate/SKILL.md` 核对法条、司法解释与规范性文件的现行版本。
+
 在开始实质性工作前，读取 `criminal-compliance/CLAUDE.md`：
 
 1. 检查关键字段是否含 `[PLACEHOLDER]`：
@@ -132,7 +134,7 @@ argument-hint: "[企业涉嫌罪名描述] [当前案件状态（苗头/立案/�
 
 | 顺序 | 子技能 | 职责 | 路径 | 单独触发 |
 |------|-------|------|------|---------|
-| 1 | **applicability-assessment** | 适用条件评估：涉案企业合规适用范围与条件、不起诉类型（第177条建议复核）、认罪认罚从宽（第15条建议复核）、路径可行性综合评估 | `skills/non-prosecution/applicability-assessment/SKILL.md` | `/criminal-compliance:applicability-assessment` |
+| 1 | **applicability-assessment** | 适用条件评估：涉案企业合规适用范围与条件、不起诉类型（第177条，已核实）、认罪认罚从宽（第15条，已核实）、路径可行性综合评估 | `skills/non-prosecution/applicability-assessment/SKILL.md` | `/criminal-compliance:applicability-assessment` |
 | 2 | **compliance-plan** | 专项合规整改计划：涉案行为合规漏洞诊断、整改措施设计（制度/流程/人员/技术）、整改时间表与里程碑、组织保障、可验证成果 | `skills/non-prosecution/compliance-plan/SKILL.md` | `/criminal-compliance:compliance-plan` |
 | 3 | **third-party-monitoring** | 第三方监督评估配合：机制启动阶段配合、整改阶段配合要点（如实配合不规避）、评估报告应对、考察期满程序（规则描述，`[待验证]`） | `skills/non-prosecution/third-party-monitoring/SKILL.md` | `/criminal-compliance:third-party-monitoring` |
 | 4 | **application-hearing** | 不起诉申请与听证：合规整改报告准备、不起诉申请书结构、拟不起诉公开听证配合（规则描述，`[待验证]`）、不起诉决定后处理（合规承诺履行、行刑反向衔接提示） | `skills/non-prosecution/application-hearing/SKILL.md` | `/criminal-compliance:application-hearing` |
