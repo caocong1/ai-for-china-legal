@@ -32,8 +32,8 @@ argument-hint: "[招投标合规 — 必须招标/程序/串通投标/中标无�
 1. 读取 `construction-legal/CLAUDE.md`，获取：
    - **整体代理立场**（招标人侧合规设计/投标人侧维权/招标代理/中立审查）
    - **项目类型**（影响是否必须招标与适用规则）
-   - **资金来源**（影响必须招标判断）
-   - **行政监督部门**（影响投诉路径）
+   - **资金来源**（影响必须招标判断）：配置文件无此字段，逐案询问
+   - **行政监督部门**（影响投诉路径）：配置文件无此字段，按项目类型识别（见下文「行政监督部门按行业识别」），识别不了的逐案询问
 
 2. **配置缺失或含占位符时**，显示：
 
@@ -93,7 +93,7 @@ argument-hint: "[招投标合规 — 必须招标/程序/串通投标/中标无�
 
 | 问题 | 处理技能 |
 |------|---------|
-| 是否因未招标导致施工合同无效 | contract-review → subject-qualification-validity |
+| 是否因未招标导致施工合同无效 | contract-review → subject-qualification-validity。2026-06-30 后新受理的一审建设工程施工合同纠纷案件另按法释〔2026〕12 号：第一条，订立时属必须招标、起诉时已不属于的，不应仅以未招标认定合同无效；第二条，先就实质性内容谈判后中标、或先订合同后走招标程序的，中标合同无效（已核实 2026-11-23，court.gov.cn） |
 | 黑白合同（中标后另行签订背离实质性内容的合同）| bidding-compliance → bidding-procedure（识别），payment-dispute → settlement-basis-dual-contract（处理结算）|
 | 招投标全流程合规 | **本技能（bidding-compliance）各子技能** |
 | 中标无效后的工程价款折价补偿 | payment-dispute → settlement-basis-dual-contract（无效合同路径）|
