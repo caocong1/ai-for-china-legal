@@ -42,7 +42,7 @@ argument-hint: "[学科名称或知识点范围]"
 
 | 顺序 | 子技能 | 职责 | 子技能路径 | 单独触发 |
 |------|-------|------|----------|---------|
-| 1 | **question-type-design** | 题型设计与知识点覆盖：选择题/判断题/简答题/案例分析题的出题设计 | `skills/practice-questions/question-type-design/SKILL.md` | `/law-student:question-type-design` |
+| 1 | **question-type-design** | 题型设计与知识点覆盖：客观题（单项、多项、不定项选择）与主观题（案例分析、法律文书、论述）的出题设计 | `skills/practice-questions/question-type-design/SKILL.md` | `/law-student:question-type-design` |
 | 2 | **scenario-construction** | 案例情景构建：为案例型题目构建合理的法律情景和事实背景 | `skills/practice-questions/scenario-construction/SKILL.md` | `/law-student:scenario-construction` |
 | 3 | **answer-key-explanation** | 答案与解析撰写：生成标准答案、详细解析、法律依据和易错点说明 | `skills/practice-questions/answer-key-explanation/SKILL.md` | `/law-student:answer-key-explanation` |
 | 4 | **difficulty-calibration** | 难度校准与区分度：根据学习者水平调整题目难度，确保区分度 | `skills/practice-questions/difficulty-calibration/SKILL.md` | `/law-student:difficulty-calibration` |

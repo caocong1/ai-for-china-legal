@@ -28,6 +28,7 @@
 
 | 学科 | 自评分(1-5) | 具体薄弱点 |
 |------|-----------|-----------|
+| 习近平法治思想 | [PLACEHOLDER] | [PLACEHOLDER] |
 | 民法 | [PLACEHOLDER] | [PLACEHOLDER — 如：合同解除/物权变动] |
 | 刑法 | [PLACEHOLDER] | [PLACEHOLDER — 如：犯罪形态/分则罪名辨析] |
 | 行政法与行政诉讼法 | [PLACEHOLDER] | [PLACEHOLDER] |
@@ -37,7 +38,7 @@
 | 经济法 | [PLACEHOLDER] | [PLACEHOLDER — 如：劳动法/消法] |
 | 国际法（三国法） | [PLACEHOLDER] | [PLACEHOLDER] |
 | 理论法学 | [PLACEHOLDER] | [PLACEHOLDER — 如：法理学/宪法] |
-| 法律职业道德 | [PLACEHOLDER] | [PLACEHOLDER] |
+| 司法制度和法律职业道德 | [PLACEHOLDER] | [PLACEHOLDER] |
 
 ### 已做错题的集中类型
 
