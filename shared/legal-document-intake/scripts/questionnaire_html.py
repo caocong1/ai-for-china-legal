@@ -36,6 +36,11 @@ Kinds and reply lines:
   text      free text only
 Every question also has a one-line note box; a filled note is appended as 「｜note」.
 
+Next to the page the script writes <out>.handover.txt: the message for the operator, with the
+link left as <QUESTIONNAIRE_URL>, the code-name lines from "notes", the question counts by tier
+and a line the operator can forward to the lawyer. serve_questionnaire.sh start fills in the link
+and prints it once the page answers 200.
+
 --forbid-file: one word per line (real party names, certificate numbers, people). The build
 fails if any appears in the page. Keep that file local; it is the reverse of the code-name legend.
 The build also fails on mobile numbers, 18-digit ID / credit-code strings and e-mail addresses.
@@ -253,6 +258,30 @@ def check_private(page, forbid):
         fail('page contains words that should not leave the machine: %s' % ', '.join(hits))
 
 
+def handover(spec):
+    """Operator message (questionnaire-mode.md section 5); the link stays a placeholder."""
+    qs = [q for sec in spec['sections'] for q in sec['questions']]
+    tier = lambda q: q['tier'] if q['kind'] == 'choice' else q['kind']
+    count = {k: sum(1 for q in qs if tier(q) == k) for k in ('must', 'should', 'default', 'check', 'text', 'material')}
+    asked = len(qs) - count['material']
+    parts = ['%s %d' % (label, count[k]) for k, label in
+             (('must', '必须确认'), ('should', '建议确认'), ('default', '可按默认'),
+              ('check', '理解核对'), ('text', '其他')) if count[k]]
+    size = '共 %d 题（%s）' % (asked, '、'.join(parts))
+    if count['material']:
+        size += '，另需材料 %d 项' % count['material']
+    must = ['第 %s 题【%s】' % (q['id'], q.get('title') or '') for q in qs if tier(q) == 'must']
+    size += '。必须确认：%s。' % '、'.join(must) if must else '。'
+    legend = [n for n in spec.get('notes', []) if n.startswith('代称')]
+    legend = '页面用代称：%s。页面不保存、不上传内容。' % '；'.join(n.split('：', 1)[-1].rstrip('。；') for n in legend) \
+        if legend else '页面不保存、不上传内容。'
+    lines = ['问卷已生成，链接可以访问（临时链接，收到答复后关闭）：', '<QUESTIONNAIRE_URL>', legend, size, '',
+             '可转发律师：',
+             '「您好，开始起草前有 %d 个问题想请您确认%s。打开链接勾选后点"生成回复文字"，复制发我即可；'
+             '默认题不改就按默认处理。」' % (asked, '，其中%s必须确认' % '、'.join(m.split('【')[0] for m in must) if must else '')]
+    return '\n'.join(lines) + '\n'
+
+
 def main(argv):
     if len(argv) not in (3, 5) or (len(argv) == 5 and argv[3] != '--forbid-file'):
         sys.exit(__doc__)
@@ -264,8 +293,10 @@ def main(argv):
         forbid = [l.strip() for l in open(argv[4], encoding='utf-8') if l.strip() and not l.startswith('#')]
     check_private(page, forbid)
     open(argv[2], 'w', encoding='utf-8').write(page)
+    draft = re.sub(r'\.html?$', '', argv[2]) + '.handover.txt'
+    open(draft, 'w', encoding='utf-8').write(handover(spec))
     n = sum(len(s['questions']) for s in spec['sections'])
-    print('wrote %s (%d questions)' % (argv[2], n))
+    print('wrote %s (%d questions) and %s' % (argv[2], n, draft))
 
 
 if __name__ == '__main__':

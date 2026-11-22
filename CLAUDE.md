@@ -57,7 +57,15 @@ python3 scripts/check-stale-law.py
 
 # 插件清单（13 个插件与市场清单）
 claude plugin validate .
+
+# 总路由是压缩后唯一重新附上的 skill：正文与恢复段须在前约 6,000 字符内
+python3 scripts/check-skill-window.py
+
+# 改动是否删掉了律师来源的出处（LWC 编号、核验日期戳）；有报出的逐条人工确认
+python3 scripts/check-provenance-diff.py
 ```
+
+复盘事项会话时，`python3 shared/feedback-refinement/scripts/intake_audit.py <会话转录.jsonl>` 列出可见区块、问卷链接交付与 `REVIEW_STATUS` 的时间点（只输出事件与时间，不输出内容）。
 
 ## 命名约定
 

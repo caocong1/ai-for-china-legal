@@ -1,6 +1,6 @@
 ---
 name: feedback-refinement
-description: 根据墨律律师反馈精炼 ai-for-china-legal 技能文档；分流 App 问题到 lawyer-desktop；发布后打包 skill 包。
+description: 根据律师反馈（成稿评价、律师定稿、会话转录）精炼 ai-for-china-legal 技能文档并沉淀案例；旧路径：墨律 App 反馈分流到 lawyer-desktop、发布后打包 skill 包。
 argument-hint: "[时间范围|skill名|remote_id 列表，如：过去7天 litigation-legal down反馈]"
 ---
 
@@ -55,7 +55,7 @@ curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json"
 
 当用户提供本地成果和律师评价时，先生成案例 id，并记录：任务类型、脱敏事项摘要、输入/输出 sha256、模型/推理档、结构指标、律师原意评价、可复用经验和 skill 改动映射。
 
-Intake 审计以会话转录为准，不以模型自述为准：`INTAKE_DECISION` 是否出现在回复中（只在思考里出现记为未输出）；提问方式（直接问 / 问卷（网页或 Word）/ 未问）；题量（必须确认 / 建议确认 / 可默认 / 材料请求）、答复率，以及答复是否改变了成果。LWC-2026-0006、0008 的记录曾把只出现在思考中的判断记成「已输出」。
+Intake 审计以会话转录为准，不以模型自述为准：`INTAKE_DECISION` 是否出现在回复中（只在思考里出现记为未输出）；提问方式（直接问 / 问卷（网页或 Word）/ 未问）；题量（必须确认 / 建议确认 / 可默认 / 材料请求）、答复率，以及答复是否改变了成果。LWC-2026-0006、0008 的记录曾把只出现在思考中的判断记成「已输出」。先运行 `python3 shared/feedback-refinement/scripts/intake_audit.py <会话.jsonl>`，它只输出事件、时间和是否：可见区块与第一次检索的先后、`INTAKE_DECISION.md` 是否写过、问卷链接 200 之后多久才出现在可见回复里、交付前有没有可见的 `[REVIEW_STATUS]`、每次压缩后是否重新调用总路由；题量、答复率和答复的作用仍要人工核对。
 
 - 不复制客户合同、提示词全文、案情全文、批注全文或可识别个人信息；
 - 文件路径只保留脱敏 label，不写绝对路径；
@@ -79,10 +79,6 @@ Intake 审计以会话转录为准，不以模型自述为准：`INTAKE_DECISION
 6. 每类落到具体 skill 文件，写进案例记录的「Skill 改进映射」；律师原样保留的部分同样记录，作为不应改动的写法。每条新规则在语料里写明来源案例编号；改完后拿至少一件无关的旧案（同类文书优先）对照新规则过一遍，确认不会让旧案里律师认可的写法变差——单个事项的反馈可能把一次性的偏好固化成长期规则；
 7. 顺带检查定稿本身的残留：删去附件后的悬空引用（「见附件×」）、空表格骨架、已删释义的简称仍在使用、同一表述改了一处漏了别处、同一文件前后名称不一、删去「……」的引文、删改后错位的「同前注 N」。在给操作员的回复中列出，不改律师文件。
 
-已用于：
-- LWC-2026-0010（定稿保留 751 段、改写 120 段、删除 21 段，整节删除 3 个附件，36 条脚注原样保留）；
-- LWC-2026-0011（保留 45 段、改写 20 段、删除 26 段、新增 10 段；整节删除 11 节，经核对内容都没有错，属篇幅取舍；整节新增 7 节，都在律师改写的「解散清算方案」中）。
-
 ### 1. 聚类
 
 - 只处理 `rating=down` 且 `status=open`（除非用户指定 remote_id）
@@ -93,7 +89,7 @@ Intake 审计以会话转录为准，不以模型自述为准：`INTAKE_DECISION
 
 - 在 `ai-for-china-legal` 中按 plugin 目录找目标 skill
 - 诉讼类反馈优先定位：`litigation-legal`、`matter-intake` 等
-- 读取 `shared/research-gate/SKILL.md` 确认检索闸门未被破坏
+- 读取 `shared/research-gate/SKILL.md`、`shared/legal-document-intake/SKILL.md` 开头的「必做三件事」和 `shared/references/document-delivery-qa.md`，确认检索闸门、开工前确认（INTAKE_DECISION、提问、REVIEW_STATUS）和交付检查都没被破坏
 
 ### 3. 有界编辑（禁止整篇重写）
 
@@ -101,25 +97,23 @@ Intake 审计以会话转录为准，不以模型自述为准：`INTAKE_DECISION
 
 ```
 REPLACE:旧文本|||新文本
-APPEND:追加段落（放在文档末尾）
+APPEND:追加段落（放进所属章节；每次都必须遵守的规则放进文件开头的必做区块，不放文末）
 ```
 
 规则：
-- 每次 1–3 处编辑，每处 rationale 写清对应哪条反馈
-- 不删除 research-gate 强制步骤
+- 每条反馈对应 1–3 处编辑，每处 rationale 写清对应哪条反馈
+- 不删除研究闸门、开工前确认和交付检查的强制步骤
 - 不编造法条；新增规则用「待律师复核」标注 uncertain 点
 
 ### 4. 验证（闸门）
 
-**评测用例**（若相关）：
-- 材料：评测专用目录，需通过 `skillopt_eval_data_roots` 授权
-- Gold rubric：评测用例内的评分标准
-- Gold reference：律师审定样稿
-- 在 `lawyer-desktop` dev 环境：`run_eval_case` / SkillOpt 面板，**val 分数必须严格高于基线**
+实际运行的闸门：
+- 来源会话的转录用 `shared/feedback-refinement/scripts/intake_audit.py` 审计（第 0 节），改动针对的事件写进案例记录；
+- 拿至少一件无关的旧案（同类文书优先）对照新规则复跑或过一遍，确认律师认可过的写法没有变差（第 0.1 节第 6 步）；
+- 至少人工核对 1 条反馈对应的场景是否改善；
+- 检查 `.claude-plugin/marketplace.json` 仍有效。
 
-**一般 skill**：
-- 至少人工核对 1 条 down 反馈对应的场景是否改善
-- 检查 `.claude-plugin/marketplace.json` 仍有效
+旧路径（`lawyer-desktop` 的 agent 逻辑已退役，仅作 UI 参照；恢复使用前不作为闸门）：评测用例材料放评测专用目录，经 `skillopt_eval_data_roots` 授权，以评测用例内的 Gold rubric 和律师审定样稿为准，在 dev 环境用 `run_eval_case` / SkillOpt 面板评分，val 分数须严格高于基线。
 
 ### 5. 提交与发布
 
@@ -133,7 +127,9 @@ node tools/publish-skill.mjs --root ../ai-for-china-legal --version 2026.06.15.1
 .\tools\publish-skill.ps1 -Version "2026.06.15.1" -Root "..\ai-for-china-legal"
 ```
 
-律师端 App **无需操作**；下次启动会自动拉取新 skill 包。
+律师端 App 无需操作：下次启动时，或运行中每 6 小时检查一次，自动拉取新 skill 包（lawyer-desktop `docs/FEEDBACK_OPS.md`）。
+
+发布后发现问题：在 ai-for-china-legal 回退该提交（`git revert`），用新的版本号重新发布，不复用旧版本号；律师端下次检查时拉取。同步服务只比较版本号是否与客户端当前版本相同，复用旧版本号的，已装该版本的客户端不会更新。
 
 ## 输出格式
 
@@ -142,7 +138,7 @@ node tools/publish-skill.mjs --root ../ai-for-china-legal --version 2026.06.15.1
 1. **处理的反馈** — remote_id 列表
 2. **问题模式** — 聚类摘要
 3. **改动文件** — 路径 + REPLACE/APPEND 摘要
-4. **验证结果** — val 分数或人工核对结论
+4. **验证结果** — 转录审计、旧案复跑或人工核对结论（旧路径为 val 分数）
 5. **发布版本** — manifest version + sha256
 6. **Triage** — 已标记 handled 的 remote_id
 7. **案例库** — case id、脱敏记录路径及人审标签

@@ -32,6 +32,9 @@ def is_heading(text):
 
 
 def main(argv):
+    if len(argv) == 2 and argv[1] in ('-h', '--help'):
+        print(__doc__.strip())
+        sys.exit(0)
     if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != '--limit'):
         sys.exit(__doc__)
     limit = int(argv[3]) if len(argv) == 4 else 60
