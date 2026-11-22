@@ -29,7 +29,7 @@ argument-hint: ""
 | 3 | `case-management` | `## 利益冲突清除` / `## 证据保全` / `## 外部律师合作` / `## 和解策略` | `skills/cold-start-interview/case-management/SKILL.md` | `/litigation-legal:case-management` |
 | 4 | `document-style` | `## 文书风格` / `## 输出` | `skills/cold-start-interview/document-style/SKILL.md` | `/litigation-legal:document-style` |
 
-**完整重跑**：按步骤 1 → 2 → 3 → 4 顺序执行，律师在每步确认后继续，整个流程约 10-15 分钟。
+**完整重跑**：按步骤 1 → 2 → 3 → 4 顺序执行，律师在每步确认后继续，整个流程约 10–15 分钟。
 
 **部分更新**：律师可单独触发某一子技能，只更新配置文件的对应章节，不影响其他章节的已有配置。
 
@@ -93,7 +93,7 @@ argument-hint: ""
 > 我注意到你还没有配置你的诉讼实践档案——这是让我根据你的角色倾向、风险校准和文书风格来定制输出的关键。
 >
 > **两个选择：**
-> - 运行 `/litigation-legal:cold-start-interview`（约 10-15 分钟）来配置你的档案
+> - 运行 `/litigation-legal:cold-start-interview`（约 10–15 分钟）来配置你的档案
 > - 说 **「临时模式」**，我会使用通用默认值并在每个输出上标记 `[临时模式 — 配置你的档案以获得定制输出]`
 
 ---

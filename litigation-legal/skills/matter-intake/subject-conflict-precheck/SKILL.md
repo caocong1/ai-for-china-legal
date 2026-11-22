@@ -33,6 +33,7 @@ argument-hint: "[可选：主体名称或案件简称]"
 2. `litigation-legal/skills/_shared/legal-basis-conventions.md` — 引用规范（来源分类 + 待验证规则）
 3. `litigation-legal/skills/_shared/practice-profile-schema.md` — 配置读取契约（冲突门槛字段映射）
 4. `shared/references/subject-qualification-traps.md` — 主体资格陷阱清单（全量读取）
+5. `shared/references/guarantee-bond-playbook.md` — 保函、担保案件 playbook（案件涉及保函、保证或担保公司时读取）
 
 ---
 
@@ -95,7 +96,7 @@ argument-hint: "[可选：主体名称或案件简称]"
 
 **状态：已清除** → 记录元数据，继续。
 
-**状态：待处理** → 在 `matter.md` 和 `_log.yaml` 日志行中**显著标记**冲突未决；仅在实践配置文件声明「并行录入可接受」时允许继续录入；在每次 `/matter-update` 和 `/portfolio-status` 中持续标记，直到解决。
+**状态：待处理** → 在 `matter.md` 和 `_log.yaml` 日志行中**显著标记**冲突未决；仅在实践配置文件声明「并行录入可接受」时允许继续录入；此后每次运行 matter-intake 或其他读取 `matter.md` 的技能时持续标记，直到解决。
 
 **状态：豁免** → 需要书面豁免文件（记录豁免的存在、签署人、存放位置）。
 
@@ -107,7 +108,7 @@ argument-hint: "[可选：主体名称或案件简称]"
 
 #### 路径 2 — 标记待处理并指定负责人和截止日期
 
-仅在实践配置文件声明并行录入可接受时允许。须捕获：谁在运行冲突检查、预计何时返回、检查的具体实体。录入继续；案件行携带 `conflicts.status: 待处理`；`/portfolio-status` 每次运行都标记；`/matter-update` 重新提示直到解决。
+仅在实践配置文件声明并行录入可接受时允许。须捕获：谁在运行冲突检查、预计何时返回、检查的具体实体。录入继续；案件行携带 `conflicts.status: 待处理`；此后每次运行 matter-intake 或读取 `matter.md` 的技能时重新提示，直到解决。
 
 #### 路径 3 — 跳过并记录理由
 
@@ -122,7 +123,7 @@ conflicts:
     rationale: [为什么跳过冲突检查 — 永久记录；不会自动过期]
 ```
 
-此字段在每次 `/portfolio-status`、每次 `/matter` 简报和每次 `/matter-update` 中**永远可见**，直到被用户通过显式编辑 `_log.yaml` 移除。
+此字段在此后每次读取 `matter.md` 或 `_log.yaml` 的输出中**永远可见**，直到被用户通过显式编辑 `_log.yaml` 移除。
 
 > **不要默默进行。** 「我稍后做」不是可接受的回答。必须选择路径 1/2/3 之一，且选择被记录在案。
 

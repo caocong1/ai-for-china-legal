@@ -41,7 +41,7 @@ argument-hint: "[可选案件名称]"
 > 我注意到你还没有配置你的诉讼实践档案。
 >
 > **两个选择：**
-> - 运行 `/litigation-legal:cold-start-interview` 配置你的档案（约 5 分钟）
+> - 运行 `/litigation-legal:cold-start-interview` 配置你的档案（约 10–15 分钟）
 > - 说「**临时模式**」，我会使用通用默认值，并在每个输出上标记 `[临时模式 — 配置你的档案以获得定制输出]`
 
 临时模式默认值见 `litigation-legal/skills/_shared/practice-profile-schema.md` → 三、技能读取契约 → 3.2 临时模式默认值。

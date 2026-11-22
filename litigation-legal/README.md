@@ -10,7 +10,7 @@
 
 ## 可用技能
 
-本插件包含 **6 个编排入口**，每个入口下有 4–5 个可独立触发的深层子技能（共 32 个子技能）。
+本插件包含 **6 个编排入口**，每个入口下有 4–5 个深层子技能（共 32 个子技能），由编排入口按路径读取，不单独注册为可触发技能。
 
 ### 编排入口
 
@@ -23,17 +23,17 @@
 | 代理词起草 | `/litigation-legal:representation-drafting` | 代理词起草（四步：争议焦点→事实论证→法律论证→装配）|
 | 时效监控 | `/litigation-legal:limitation-monitoring` | 诉讼时效监控（四步：时效识别→起算点→中止中断→台账预警）|
 
-### 可独立触发的子技能（示例）
+### 子技能（示例）
 
-子技能均可单独触发，例如：
+子技能不单独注册为斜杠命令。只做其中一步时，调用对应编排入口并说明要做的步骤，例如：
 
-- `/litigation-legal:subject-conflict-precheck` — 主体资格预检与利益冲突门槛
-- `/litigation-legal:case-identification` — 案件识别与风险分级
-- `/litigation-legal:evidence-catalog` — 生成规范化证据目录
-- `/litigation-legal:case-management` — 更新利益冲突清除/证据保全/外部律师/和解策略配置
-- `/litigation-legal:limitation-period-identification` — 识别适用时效期间
+- `subject-conflict-precheck`（案件录入）— 主体资格预检与利益冲突门槛
+- `case-identification`（案件录入）— 案件识别与风险分级
+- `evidence-catalog`（证据管理）— 生成规范化证据目录
+- `case-management`（冷启动访谈）— 更新利益冲突清除/证据保全/外部律师/和解策略配置
+- `limitation-period-identification`（时效监控）— 识别适用时效期间
 
-完整子技能列表见 `.claude-plugin/plugin.json`。
+完整子技能列表见各编排入口的 `SKILL.md`。
 
 ## 本插件不做什么
 

@@ -24,7 +24,7 @@ argument-hint: ""
 1. **利益冲突清除**：matter-intake 的冲突检查方法确认
 2. **证据保全**：evidence-preservation 的默认保全范围和刷新周期
 3. **外部律师合作**：律所推荐、预算审批授权
-4. **和解策略**：initial-theory 和 defense-drafting 的和解立场预填，limitation-monitoring 的预警行动建议
+4. **和解策略**：initial-theory 和 defense-drafting 的和解立场预填（中断时效的动作不随和解倾向推迟）
 
 ---
 

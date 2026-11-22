@@ -86,7 +86,7 @@ argument-hint: "[案件 slug 或事项路径]"
 > 我注意到你还没有配置诉讼实践档案。
 >
 > **两个选择：**
-> - 运行 `/litigation-legal:cold-start-interview`（约 2 分钟）来配置你的档案。
+> - 运行 `/litigation-legal:cold-start-interview`（约 10–15 分钟）来配置你的档案。
 > - 说 **「临时模式」**，我会使用通用默认值——律师角色、因案而异立场——并在每个输出上标记 `[临时模式]`。
 
 ### 临时模式
