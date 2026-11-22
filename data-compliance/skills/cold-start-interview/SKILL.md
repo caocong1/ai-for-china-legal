@@ -98,7 +98,7 @@ git checkout <commit-hash> -- data-compliance/CLAUDE.md
 >
 > - 整体合规偏好：平衡型
 > - 执业角色：数据合规律师
-> - 数据处理者角色：个人信息处理者（非 CIIO）
+> - 数据处理者角色：个人信息处理者（CIIO 未确认：按 `data-compliance/skills/_shared/practice-profile-schema.md`「CIIO 身份未确认时的统一规则」）
 > - 处理规模：不明（逐案判断出境门槛）
 > - 敏感数据政策：按严格门槛标记常见风险类别
 > - 跨境政策：逐案判定，不预设首选路径
