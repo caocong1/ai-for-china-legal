@@ -117,25 +117,11 @@ escalation_rules:
   batch_schedule: "每日17:00汇总当日更新"
 
 integration:
+  # 只接仓库中实有的技能；是否启用定时运行由业主决定（2026-11-03 审阅清单）
   plugins:
-    - plugin: "data-compliance"
-      skill: "data-regulation-monitor"
-      trigger: "涉及数据保护、个人信息、网络安全的新法规"
-    - plugin: "regulatory-compliance"
-      skill: "compliance-impact-analysis"
+    - plugin: "regulatory-legal"
+      skill: "regulatory-monitoring"
       trigger: "任何合规影响等级为高的法规变化"
-    - plugin: "labor-legal"
-      skill: "labor-policy-update"
-      trigger: "涉及劳动人事领域的新法规"
-    - plugin: "construction-legal"
-      skill: "construction-regulation-update"
-      trigger: "涉及建设工程领域的新法规"
-    - plugin: "ai-governance"
-      skill: "ai-regulation-monitor"
-      trigger: "涉及人工智能、算法治理的新法规"
-    - plugin: "commercial-legal"
-      skill: "contract-compliance-check"
-      trigger: "影响合同效力的法规变化"
 
 output_template: |
   # 法规动态监控报告 - {{date}}

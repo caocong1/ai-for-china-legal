@@ -19,22 +19,22 @@ input_prompt: |
   - 特殊诉讼时效（1年/4年/20年）
   - 国际货物买卖合同和技术进出口合同争议（4年）
   - 劳动争议仲裁时效（1年）
-  - 行政诉讼起诉期限（6个月）
   - 时效中止/中断/延长情况
 
   二、诉讼程序期限
   - 举证期限（法院指定或当事人协商）
   - 答辩期限（被告收到起诉状副本后15日/30日）
   - 上诉期限（判决15日/裁定10日/涉外30日）
-  - 申请执行期限（2年）
+  - 申请执行期限（2年，从法律文书规定履行期间的最后一日起计算，《民事诉讼法》（2023修正）第二百五十条）
   - 再审申请期限（6个月）
   - 管辖权异议期限（答辩期内）
+  - 行政诉讼起诉期限（6个月，属起诉期限，不是诉讼时效；经复议的期限另查行政诉讼法原文）
 
   三、仲裁程序期限
   - 仲裁申请期限
   - 答辩期限
   - 举证期限
-  - 仲裁裁决撤销期限（收到裁决书之日起6个月）
+  - 仲裁裁决撤销期限（收到裁决书之日起三个月，《仲裁法》（2025修订）第七十二条）
 
   四、其他关键日期
   - 开庭日期
@@ -42,6 +42,7 @@ input_prompt: |
   - 鉴定申请期限
   - 保全续保期限
   - 财产保全复议期限
+  - 建设工程价款优先受偿权行使期限（合理期限内，最长不得超过十八个月，自发包人应当给付建设工程价款之日起算，法释〔2020〕25号第四十一条）
 
   对于每个即将到来的期限（30天内），生成提醒：
   - 案件名称及案号
@@ -95,21 +96,18 @@ escalation_rules:
 
 integration:
   plugins:
-    - plugin: "litigation-arbitration"
-      skill: "deadline-calculation"
-      trigger: "需要计算复杂期限（如涉外案件、节假日顺延）"
-    - plugin: "litigation-arbitration"
-      skill: "case-strategy"
-      trigger: "诉讼时效即将届满需要制定应对策略"
-    - plugin: "commercial-legal"
-      skill: "contract-dispute-analysis"
-      trigger: "合同纠纷案件期限提醒"
-    - plugin: "labor-legal"
-      skill: "labor-arbitration-guide"
+    - plugin: "litigation-legal"
+      skill: "limitation-monitoring"
+      trigger: "诉讼时效起算、中止、中断与台账更新"
+    - plugin: "litigation-legal"
+      skill: "matter-intake"
+      trigger: "新案录入时登记答辩期、举证期限等关键日期"
+    - plugin: "employment-legal"
+      skill: "labor-dispute-handling"
       trigger: "劳动争议仲裁期限提醒"
     - plugin: "construction-legal"
-      skill: "construction-dispute-analysis"
-      trigger: "建设工程案件期限提醒"
+      skill: "payment-dispute"
+      trigger: "建设工程价款案件期限提醒"
 
 output_template: |
   # 诉讼期限监控报告 - {{date}}
