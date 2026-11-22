@@ -32,7 +32,7 @@
 
 ## 二、字段映射表
 
-以下映射表将五个访谈子技能的收集字段，对应到 `legal-aid/CLAUDE.md` 的章节。
+以下映射表将四个访谈子技能的收集字段，对应到 `legal-aid/CLAUDE.md` 的章节。
 
 ### 2.1 身份与角色画像（identity-role-profile 子技能）
 
