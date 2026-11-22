@@ -25,7 +25,7 @@ description: 监管合规冷启动访谈编排入口——按顺序调用四个�
 ### 初始化
 
 1. 检查 `regulatory-legal/CLAUDE.md` 是否存在。
-2. 如不存在：从模板创建 CLAUDE.md（使用 `references/` 目录下的模板或内嵌默认结构），所有字段为 `[PLACEHOLDER]`。
+2. 如不存在：按插件自带的 `regulatory-legal/CLAUDE.md` 模板创建，所有字段为 `[PLACEHOLDER]`。
 3. 如已存在：读取现有内容，进入增量更新模式。
 
 ### 顺序执行

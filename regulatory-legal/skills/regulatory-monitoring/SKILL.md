@@ -20,6 +20,8 @@ description: >
 监管机关与规则源识别 → 动态抓取与分类 → 影响评估与合规差距 → 预警与台账
 ```
 
+**运行方式**：按需运行，不定时检查、不推送通知。需要定时运行的，配合 `managed-agent-cookbooks/regulation-monitor.yaml`（其 integration 指向本技能）。
+
 ---
 
 ## 前置：加载实践配置
