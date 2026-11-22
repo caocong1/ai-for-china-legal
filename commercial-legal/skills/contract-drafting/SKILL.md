@@ -1,8 +1,8 @@
 ---
 name: commercial-contract-drafting
 description: >
-  合同起草编排入口。将五个可独立触发的子技能（需求收集 / 框架设计 / 条款起草 /
-  风险自查 / 输出生成）按顺序编排，也支持直接触发单一子技能。适用于买卖合同、
+  合同起草编排入口。将五个子技能（需求收集 / 框架设计 / 条款起草 /
+  风险自查 / 输出生成）按顺序编排，也可按参数只执行单一子技能。适用于买卖合同、
   技术服务合同、租赁合同等商事合同的完整起草流程。
 argument-hint: "[合同类型] [我方立场] [关键条款要求]（若单独触发子技能：子技能名称）"
 ---
@@ -54,6 +54,7 @@ requirements-intake → framework-design → clause-drafting → risk-self-check
 每步完成后，自动进入下一步，除非：
 - 步骤 1 中信息不全（停下追问）
 - 步骤 4 中出现 🔴 阻断风险（停下处理）
+- 步骤 1 中合同金额超过升级阈值（提示升级，确认后继续）
 
 ### 单一子技能触发
 
@@ -98,10 +99,10 @@ requirements-intake → framework-design → clause-drafting → risk-self-check
 | 法条 | 子技能关联 | 来源标签 |
 |------|---------|---------|
 | 《民法典》第496-498条（格式条款） | clause-drafting | `[待验证]` |
-| 《民法典》第506条（禁止免责） | clause-drafting, risk-self-check | `[待验证]` |
+| 《民法典》第506条（禁止免责） | clause-drafting, risk-self-check | 已核实（2026-11-23，国家法律法规数据库） |
 | 《民法典》第577条（违约责任） | clause-drafting | `[待验证]` |
-| 《民法典》第584条（赔偿范围） | clause-drafting, output-generation | `[待验证]` |
-| 《民法典》第585条（违约金） | clause-drafting, risk-self-check | `[待验证]` |
+| 《民法典》第584条（赔偿范围） | clause-drafting, output-generation | 已核实（2026-11-23，国家法律法规数据库） |
+| 《民法典》第585条（违约金） | clause-drafting, risk-self-check | 已核实（2026-11-23，国家法律法规数据库） |
 | 《民法典》第683条（担保主体） | framework-design, risk-self-check | `[待验证]` |
 
 ---

@@ -60,7 +60,7 @@ argument-hint: "[分章底稿] [参考稿 DOCX] [输出目录]"
 
 ### 步骤 5：成稿与 QA
 
-按 `document-delivery-qa.md`：参考稿 DOCX 作包模板 + DSL 生成正文；渲染两次回填目录页码；逐页检查表格与分页；OOXML 校验；发送包正则检查身份证号；内部底稿分目录。
+按 `document-delivery-qa.md`：参考稿 DOCX 作包模板 + DSL 生成正文；渲染两次回填目录页码；逐页检查表格与分页；OOXML 校验；发送包按 `document-delivery-qa.md` 第 4 节第 4 项正则检查身份证号、手机号、银行账号；内部底稿分目录。
 
 ### 步骤 6：交付说明与复核状态
 
@@ -79,7 +79,7 @@ argument-hint: "[分章底稿] [参考稿 DOCX] [输出目录]"
 - [ ] 问题清单三分类完整，每项有来源与动作
 - [ ] 编制说明七项齐全
 - [ ] 目录页码已回填；渲染逐页检查完成
-- [ ] 发送包无身份证号；内部目录分开
+- [ ] 发送包已按 `document-delivery-qa.md` 第 4 节第 4 项正则检查身份证号、手机号、银行账号；内部目录分开
 - [ ] 交付说明与 `REVIEW_STATUS` 已输出
 
 ---
@@ -88,6 +88,6 @@ argument-hint: "[分章底稿] [参考稿 DOCX] [输出目录]"
 
 | 情形 | 处理 |
 |---|---|
-| 无参考稿 | 用 `shared/references/document-structures.md` 的报告结构 + 中文 reference.docx |
+| 无参考稿 | 章节按 `chapter-fact-memos` 步骤 1 的章节表；每章按本技能步骤 1「事实 → 法律评析 → 风险等级 → 建议」；装配按 `shared/references/due-diligence-playbook.md` 第 6 节；版式按 `shared/references/document-delivery-qa.md` 第 3 节自备中文 reference.docx（本仓不附），交付说明写明所用模板 |
 | 律师要求只出问题清单 | 仍需底稿支撑，每项注明 `fact_id` |
 | 上下文压缩 | 从分章底稿与 DSL 源文件续写 |
