@@ -134,7 +134,7 @@
 > 我注意到你还没有配置劳动人事实践档案——这是让我根据你的审查立场（用人单位方/劳动者方）、风险校准、升级矩阵和地方性规定来定制输出的关键。
 >
 > **两个选择：**
-> - 运行 `/employment-legal:cold-start-interview`（约5分钟）来配置你的档案，然后我会根据你的真实审查立场进行工作。
+> - 运行 `/employment-legal:cold-start-interview`（约 5–10 分钟）来配置你的档案，然后我会根据你的真实审查立场进行工作。
 > - 说 **「临时模式」**，我会使用通用默认值——并在每个输出上标记 `[临时模式 — 配置你的档案以获得定制输出]`。
 
 ### 3.3 临时模式默认值
@@ -260,6 +260,6 @@
 | 解雇审查审查立场（法定解除/经济补偿倾向） | `## 审查立场` → `### 解雇审查` | cold-start-interview/review-stance |
 | 风险校准（各级含义） | `## 风险校准` | cold-start-interview/risk-escalation |
 | 升级矩阵（角色/权限/自动升级） | `## 升级矩阵` | cold-start-interview/risk-escalation |
-| 文书风格、输出格式、工作产物标题 | `## 文书风格`、`## 输出` | cold-start-interview/document-style |
-| 地方性规定识别 | `## 共享护栏` → `### 地方性规定识别` | cold-start-interview/document-style（工作地点） |
+| 文书风格、输出格式、工作产物标题 | `## 文书风格`、`## 输出` | cold-start-interview/style-local-rules |
+| 地方性规定识别 | `## 共享护栏` → `### 地方性规定识别` | cold-start-interview/style-local-rules（工作地点由 identity-team 写入） |
 | 审查过的种子文档 | `## 审查过的种子文档` | 律师直接编辑，不由访谈填充 |

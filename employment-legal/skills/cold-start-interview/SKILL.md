@@ -45,7 +45,7 @@ argument-hint: ""
 3. 运行 `risk-escalation` → 设置风险校准与升级矩阵（约 1-2 分钟）
 4. 运行 `style-local-rules` → 选择文书风格与地方性规定（约 1-2 分钟）
 
-整体访谈约 5-10 分钟。完成后，`employment-legal/CLAUDE.md` 的所有 `[PLACEHOLDER]` 替换为实际配置，所有劳动人事技能可据此个性化运行。
+整体访谈约 5–10 分钟。完成后，`employment-legal/CLAUDE.md` 的所有 `[PLACEHOLDER]` 替换为实际配置，所有劳动人事技能可据此个性化运行。
 
 ---
 
@@ -78,7 +78,7 @@ argument-hint: ""
 | 场景 | 操作方式 |
 |------|---------|
 | 服务对象发生变化（如从专做用人单位方转为兼做劳动者方） | 单独重跑 `/employment-legal:review-stance` |
-| 更换主要工作地点 | 单独重跑 `/employment-legal:style-local-rules` |
+| 更换主要工作地点 | 先重跑 `/employment-legal:identity-team`（更新主要工作地点），再重跑 `/employment-legal:style-local-rules`（更新地方性规定） |
 | 升级矩阵人员变动 | 单独重跑 `/employment-legal:risk-escalation` |
 | 直接编辑 CLAUDE.md | 直接编辑即可，无需重跑访谈 |
 | git 版本控制 | `git log --oneline employment-legal/CLAUDE.md` 查看历史；`git diff HEAD~1 employment-legal/CLAUDE.md` 查看变更 |
