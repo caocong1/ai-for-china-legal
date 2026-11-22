@@ -93,7 +93,7 @@ argument-hint: "[技能名称或路径，如：contract-review@1.2.0 或本地�
 |------|--------------|
 | 审查通过后安装 | → `/legal-builder-hub:installation` |
 | 发现技能存在问题需要替换 | → `/legal-builder-hub:skill-discovery` |
-| 查看技能的安全审查历史 | → `/legal-builder-hub:skill-registry` |
+| 查看技能的安全审查历史 | → `legal-builder-hub/CLAUDE.md`「审查过的技能」表 |
 
 ---
 
@@ -106,7 +106,7 @@ argument-hint: "[技能名称或路径，如：contract-review@1.2.0 或本地�
 | 《个人信息保护法》（2021年）第38-39条 | 跨境提供须合规路径 | 技能数据外传行为审查 |
 | 《个人信息保护法》（2021年）第55-56条 | PIA 法定情形 | 技能数据处理影响评估 |
 | 《数据安全法》（2021年）第21条 | 数据分类分级保护 | 技能处理数据分级审查 |
-| 《网络安全法》（2017年）第21条 | 网络安全等级保护 | 技能安全设计审查 |
+| 《网络安全法》（2025年修正）第23条 | 网络安全等级保护 | 技能安全设计审查 |
 
 > **引用规范**：`legal-builder-hub/skills/_shared/legal-basis-conventions.md`
 > **引用库**：`legal-builder-hub/skills/_shared/skill-hub-citations.md`
