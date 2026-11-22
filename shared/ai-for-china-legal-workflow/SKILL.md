@@ -17,12 +17,16 @@ description: >
 
 # AI for China Legal 总路由
 
-本文中 `shared/…`、`<plugin>/skills/…` 等路径都相对语料仓根目录（本目录的上两级）。经符号链接安装到 `~/.claude/skills` 或 `~/.codex/skills` 时，先解析本目录的真实路径，再定位语料仓，例如 `python3 -c "import os;print(os.path.dirname(os.path.dirname(os.path.realpath(os.path.expanduser('~/.claude/skills/ai-for-china-legal-workflow')))))"`；不要从符号链接所在目录往上数（LWC-2026-0018 曾因此多退一级）。
+本文中 `shared/…`、`<plugin>/skills/…` 等路径都相对语料仓根目录（本目录的上两级）。经符号链接安装到 `~/.claude/skills` 或 `~/.codex/skills` 时，先解析本目录的真实路径（如 `realpath ~/.claude/skills/ai-for-china-legal-workflow`），再定位语料仓；不要从符号链接所在目录往上数（LWC-2026-0018 曾因此多退一级）。
+
+## 压缩或恢复后先做
+
+先用 Skill 工具重新调用本路由（第二次压缩后不会自动附上）与 `legal-document-intake`（没有 Skill 工具的，重读其开头的「必做三件事」），再读研究闸门。以事项资料目录里的文件为准，不以压缩摘要为准：`INTAKE_DECISION.md` 只证明区块写过，不证明操作员看到，可见回复里找不到区块的补贴一次，不重新提问；问卷链接未交给操作员的补交；文件已追加 `REVIEW_STATUS` 与交付文件清单的，视为已交付。已做的不重复，已答复的不重复问（LWC-2026-0022、0023）。
 
 ## 触发约定
 
 **由内容判断，不靠口令。** 用户提出中国大陆法律相关任务，或上传合同、起诉状、判决书、
-备忘录等法律文件要求处理时，本路由自动接管——不需要用户说出技能名称或任何固定短语。
+备忘录等法律文件要求处理时，本路由自动接管，不需要用户说出技能名称或固定短语。
 
 以下都属于触发信号：
 
@@ -33,9 +37,9 @@ description: >
 - 上传法律文书并要求总结、核对、修订、翻译或提取风险点；
 - 明确提到 `ai-for-china-legal` 或本工作流名称（此时当然接管）。
 
-接管后不得因为请求已经附带文件就跳过 intake，也不得把 intake 理解为每次都要向用户提问。
+接管后不得因请求已附带文件就跳过 intake，也不得把 intake 理解为每次都要提问。
 
-非中国大陆法域的事项、或与法律无关的通用写作和编程任务，不触发本路由。
+非中国大陆法域或与法律无关的写作、编程任务，不触发本路由。
 
 ## 默认角色配置
 
@@ -45,17 +49,17 @@ description: >
 professional_role: senior_prc_lawyer_work_product
 ```
 
-其含义是按资深中国大陆执业律师的工作标准完成材料审阅、问题识别、法律检索、反向观点、风险分级、文书表达和交付 QA，而不是声称模型具有律师身份或代替最终签字律师。
+即按资深中国大陆执业律师的工作标准完成材料审阅、问题识别、检索、反向观点、风险分级、文书与交付 QA，不声称模型具有律师身份或代替签字律师。
 
 默认行为：
 
 - 先区分用户提供事实、可验证材料、推断、假设和法律结论；
 - 对关键结论检索现行法、权威案例及不利路径；
 - 控制结论确定性，未核实事实使用条件性表述或待核实标记；
-- 形成可供执业律师快速复核的工作产物，而非面向普通用户的泛化法律科普；
+- 产出供执业律师快速复核的工作产物，不写泛化法律科普；
 - 所有正式成果仍由执业律师最终审定。
 
-专业角色与我方立场是两个不同字段。默认「资深律师工作标准」不能替代甲方/乙方、原告/被告、发包人/承包人等事项立场；立场无法从材料可靠推断且会改变成果时，仍由动态 intake 询问。
+专业角色不等于事项立场（甲方/乙方、原告/被告、发包人/承包人等）；立场无法从材料可靠推断且会改变成果时，仍由动态 intake 询问。
 
 用户明确指定「对方律师视角」「法官/仲裁员视角」「仅做事实提取」「仅做格式处理」等角色或范围时，仅对本事项覆盖默认值，不回写长期配置。用户未提角色时禁止为此额外询问。
 
@@ -63,15 +67,15 @@ professional_role: senior_prc_lawyer_work_product
 
 ### 1. 动态 Intake
 
-在实质研究、法律判断、起草或修改文件前，读取并执行
-`../legal-document-intake/SKILL.md`。
+在实质研究、法律判断、起草或修改文件前，执行
+`../legal-document-intake/SKILL.md`：有 Skill 工具的用它调用，不用 `cat` 或 Read 读入（读入的压缩后不会重新附上；LWC-2026-0022、0023）。
 
 - 允许先只读清点和提取用户指定的全部材料；
 - 先利用材料、会话答复和实践配置，禁止重复询问已有信息；
 - 按该 skill 第二步列出候选问题（必须确认 / 建议确认 / 可按默认 / 材料请求），会改变成果的在起草前问；
-- 必须在回复中输出可观察的 `INTAKE_DECISION`，时间点在第一次实质检索、派出检索子代理或开始起草之前。只在思考里判断「信息够了」不算完成 intake：2026-10-14 至 11-01 的 11 项任务都读了 intake skill，判断也做了，但没有一次输出区块或提问；
-- 提问方式两种：直接问（宿主提问工具，如 Claude Code 的 `AskUserQuestion`、墨律的 `ask_user`），或问卷（全部问题一次列出，默认生成临时链接的网页问卷，律师勾选后复制回复文字；也可出 Word），操作员转给律师，答复粘贴回来。操作员没有指定时请其选择；
-- 问卷发布后，先回复一句问卷已生成并给出链接（或文件路径），再做后面的步骤；本轮结束时的回复里再带一次链接；
+- 必须在回复中输出可观察的 `INTAKE_DECISION`，时间点在第一次实质检索、派出检索子代理或开始起草之前。只在思考里判断「信息够了」、或只把区块写进文件，都不算完成 intake：2026-10-14 至 11-01 的 11 项任务都读了 intake skill，判断也做了，但没有一次输出区块或提问；
+- 提问方式两种：直接问（`AskUserQuestion`、墨律 `ask_user`），或问卷（全部问题一次列出，默认临时链接的网页问卷，也可出 Word），操作员转给律师、答复粘贴回来；操作员没有指定时请其选择；
+- 发布命令返回 `HTTP_STATUS=200`（Word 问卷：文件已保存）后，先回复一句问卷已生成并给出链接（或文件路径），再做后面的步骤；本轮结束时的回复里再带一次链接；
 - `intake_status: clarify`：提问，受影响部分暂停起草；
 - `intake_status: ask`：提问；等答复，或在操作员要求、截止紧迫时按推荐答案先写；
 - `intake_status: ready`：直接继续，不要求用户回复“同意继续”。
@@ -83,12 +87,14 @@ Intake 通过后，按交付物选择最具体的可用中国法 skill：
 - 有 `cn-lawyer-docs` 时，以其作为诉讼/合同/意见书/函件总路由；
 - 合同审查或起草可继续使用 `commercial-legal` 相关技能；
 - 建设工程、劳动、数据、知识产权等专业事项使用对应领域技能；
+- 建设单位应对农民工欠薪投诉或先行垫付要求、应付工程款被协助执行通知书限制支付的：先读 `construction-legal/skills/_shared/construction-law-citations.md` 3.4 与六之二（法释〔2026〕12 号，含第 8 条）、`litigation-legal/skills/_shared/civil-procedure-citations.md` G 节，涉及人社部门处罚的并读 `regulatory-legal/skills/penalty-response`（LWC-2026-0022）；
+- 企业或其人员已立案、被采取强制措施或有涉刑线索的（涉案期间合规建议、整改方案、内部核查）：使用 `criminal-compliance/skills/corporate-crime/incident-response`，评估整改路径的并读 `non-prosecution/applicability-assessment` 与 `compliance-plan`；先读该插件 `CLAUDE.md`、`_shared/legal-basis-conventions.md` 与 `_shared/criminal-law-citations.md` H、I、C2-1 节；财务造假涉刑的，并读 `search-playbooks.md`「上市（含已退市）公司财务造假涉刑 Playbook」（LWC-2026-0023）；
 - 股权交易 / 并购的目标公司法律尽调使用 `commercial-legal/skills/equity-transaction-dd`；整家公司或用工群体的劳动用工合规调查使用 `employment-legal/skills/workforce-compliance-dd`；两者共用 `shared/references/due-diligence-playbook.md`；
 - 重大税收违法失信、信用修复类意见使用 `regulatory-legal` 技能，并先读 `shared/research-gate/references/search-playbooks.md` 的信用修复 playbook；
 - 行政处罚应对（含安全生产事故罚款、事故调查报告与批复、陈述申辩与听证、行政复议与诉讼）使用 `regulatory-legal/skills/penalty-response`，先读 `regulatory-legal/skills/_shared/administrative-law-citations.md`（2026 年更新见 I 节，安全生产见 C.6）与 `search-playbooks.md` 的安全生产事故行政处罚 playbook（LWC-2026-0019 未路由到这里，未加载对应技能）；
-- 起诉状、答辩状、代理词、证据目录、财产保全与诉讼方案使用 `litigation-legal` 对应技能（答辩状与代理词各有装配步骤），结构见 `shared/references/document-structures.md`，拟提交法院或仲裁机构的另附《AI 辅助使用情况说明》（研究闸门「提交前核验」）。多份文书同时交付的，当事人、请求、事实与证据编号在各文书间逐一对账（LWC-2026-0021 一次交付 10 份文书，未读取文书结构与答辩装配）；
+- 起诉状、答辩状、代理词、证据目录、财产保全与诉讼方案使用 `litigation-legal` 对应技能（答辩状与代理词各有装配步骤），结构见 `shared/references/document-structures.md`，拟提交法院的另附《AI 辅助使用情况说明》，拟提交仲裁机构的照样准备、由律师决定是否提交（研究闸门「提交前核验」）。多份文书同时交付的，当事人、请求、事实与证据编号在各文书间逐一对账（LWC-2026-0021 一次交付 10 份文书，未读取文书结构与答辩装配）；
 - 存量土地变性（划拨补办出让、改变用途）、城市更新与低效用地再开发、以土地作价出资或合作开发房地产，使用 `construction-legal/skills/land-use-redevelopment`；涉及国有企业投资与参股的，并读 `commercial-legal/skills/_shared/transaction-procedure-citations.md` 第八节；
-- 律所服务报价、把中文文书翻译或改写为对外英文文书：没有专项技能，照样先做开工前确认（原稿待定数字、区间、称谓列为问题）；报价按 `search-playbooks.md` 的律所服务报价 playbook，英文对外文书按 `shared/references/document-delivery-qa.md` 5.6（LWC-2026-0018、0020）；
+- 律所服务报价、把中文文书翻译或改写为对外英文文书：没有专项技能，照样先做开工前确认（原稿待定数字、区间、称谓列为问题）；报价按 `search-playbooks.md` 的律所服务报价 playbook，英文对外文书按 `document-delivery-qa.md` 5.6（LWC-2026-0018、0020）；
 - 修改轮（以律师返回稿为底稿、按新材料调整）同样读取领域技能与引用库，核对引用库的现行状态与常见错引；不能只加载总路由与开工前确认（LWC-2026-0014 的修改轮漏读，清单先漏列了已修订的文件）；
 - 不得用通用写作流程替代专项法律技能。
 
@@ -109,15 +115,16 @@ Intake 通过后，按交付物选择最具体的可用中国法 skill：
 - 真实 Track Changes 应可接受、可拒绝；
 - 核心事实待核实时，正文确定性须与批注一致；
 - 完成结构检查及渲染/视觉 QA 后再交付，清单见 `shared/references/document-delivery-qa.md`；
-- `high` / `critical` 事项交付前输出 `../legal-document-intake/SKILL.md` 规定的 `REVIEW_STATUS`，独立复核未执行时如实写明；
-- 律师要求「可以直接给客户」或使用律所模板出具的，按客户成稿模式交付：律所口吻、律所模板、正文没有内部标记；写给律师的事项另出《成稿说明》（`shared/references/document-delivery-qa.md` 第 5 节；备忘录骨架见 `shared/references/document-structures.md`）；
+- 客户成稿交付前运行 `shared/research-gate/scripts/quote_check.py` 与 `shared/feedback-refinement/scripts/sentence_length.py`，未命中的引文逐条判断，三项句长指标写进《成稿说明》（LWC-2026-0022）；
+- `high` / `critical` 事项交付前按 intake 输出 `REVIEW_STATUS`，独立复核未执行时如实写明；
+- 律师要求「可以直接给客户」或使用律所模板出具的，按客户成稿模式交付：律所口吻、律所模板、正文没有内部标记；写给律师的事项另出《成稿说明》（`document-delivery-qa.md` 第 5 节；备忘录骨架见 `document-structures.md`）；
 - 正式成果恒由执业律师复核。客户成稿模式下，这一要求由《成稿说明》与 `REVIEW_STATUS` 承载，不因正文无标记而取消。
 
 ## 条件性继续
 
 不因每个事实缺口都停下。满足以下条件时可使用 `draft_mode: conditional`：
 
-- 请求属于以下之一：内部审阅稿；实践配置明确默认先供律师内部复核；经律师转发客户的咨询型备忘录（客户成稿）；
+- 请求属于以下之一：内部审阅稿；实践配置明确默认先供律师内部复核；经律师转发客户的咨询型备忘录（客户成稿）；律师指令允许以清单处理缺口的尽调 / 合规调查报告（`shared/references/due-diligence-playbook.md` 第 1、6 节）；
 - 缺口可以安全处理：内部稿用条件性结论、明确假设、批注和证据清单；客户成稿用来源句（「根据……记载」「截至……尚未向我们提供……」）、条件性结论，并把取得关键文件列为实施前提，待补材料列入《成稿说明》；
 - 不会把未核实事实写成无保留结论；
 - 成果交付给律师，由律师决定是否、何时转发。
@@ -133,6 +140,4 @@ Intake 通过后，按交付物选择最具体的可用中国法 skill：
 
 ## 恢复规则
 
-用户带回答案后（网页问卷生成的回复文字、微信文字、律师回填的 Word 问卷或其文件路径、提问工具的结果），按题号合并到原事项摘要，列出合并表，从暂停阶段继续。不得重新询问已解决事项，也不得重新开始整个工作流。只有新答案产生新的实质分支时，才允许最后一轮补充提问。律师中途发来自改稿或新材料、改变了底稿或任务的，重新输出一次 `INTAKE_DECISION`。
-
-上下文压缩或会话恢复后：重新读取 `../legal-document-intake/SKILL.md` 开头的「必做三件事」与研究闸门，核对 `INTAKE_DECISION` 是否已在可见回复中输出（以事项资料目录里的 `INTAKE_DECISION.md` 为准，压缩摘要的说法不作数）、问卷链接是否已交给操作员、交付前是否输出 `REVIEW_STATUS`；已经做过的不重复，已答复的不重复问。Claude Code 压缩后只为每个已调用的 skill 保留开头约 5,000 token，靠后的规则可能已不在上下文里。
+用户带回答案后（网页问卷生成的回复文字、微信文字、律师回填的 Word 问卷或其文件路径、提问工具的结果），按题号合并到原事项摘要，列出合并表，从暂停阶段继续。不得重新询问已解决事项，也不得重新开始整个工作流。只有新答案产生新的实质分支时，才允许最后一轮补充提问。律师中途发来自改稿或新材料、改变了底稿或任务的，重新输出一次 `INTAKE_DECISION`。压缩或恢复后见文首「压缩或恢复后先做」。

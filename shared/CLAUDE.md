@@ -7,7 +7,7 @@
 ```
 shared/
 ├── CLAUDE.md                          # 本文件
-├── ai-for-china-legal-workflow/       # 顶层自动路由（intake → 研究闸门 → 专项技能 → 文档交付）
+├── ai-for-china-legal-workflow/       # 顶层自动路由（intake → 选定专项技能（读其引用库）→ 研究闸门 → 专项起草 → 文档交付）
 ├── legal-document-intake/             # 法律事项动态 Intake
 │   ├── SKILL.md                       # 问题分档 / 两种提问方式 / INTAKE_DECISION / 执行档 / REVIEW_STATUS
 │   └── references/                    # 问题路由、问卷模式（网页 / Word）、边界示例、操作员快速说明、多模型编排
@@ -16,11 +16,11 @@ shared/
 │   └── references/
 │       ├── authoritative-sources.md   # 实测可访问的权威来源 URL（含税务 / 信用 / 公告源）
 │       ├── quality-gates.md           # 研究质量闸门
-│       ├── search-playbooks.md        # 专项搜索策略（保函、管辖、信用修复、用工合规、股权尽调、存量土地变性、征收析产、安全生产处罚、律所报价）
+│       ├── search-playbooks.md        # 专项搜索策略（保函、管辖、信用修复、用工合规、股权尽调、存量土地变性、征收析产、安全生产处罚、律所报价、上市公司财务造假涉刑）
 │       └── source-policy.md           # 引用策略、原件与摘要规则、失败回退链
 ├── references/                        # 共享模板和 playbook
 │   ├── README.md
-│   ├── document-structures.md         # 诉讼文书结构模板；法律备忘录（致客户）、解散清算意见书、研究文档（非正式意见）骨架
+│   ├── document-structures.md         # 诉讼文书结构模板；法律备忘录（致客户）、解散清算意见书、研究文档（非正式意见）、涉案期间刑事合规律师建议书与限阅专报（窄骨架，待律师评价）骨架
 │   ├── guarantee-bond-playbook.md     # 保函/担保案件专用 playbook
 │   ├── subject-qualification-traps.md # 主体资格陷阱清单
 │   ├── due-diligence-playbook.md      # 尽调 / 合规调查数据结构与闸门
@@ -50,10 +50,11 @@ shared/
 
 所有生成法律文书（诉讼方案、起诉状、合同审查、法律意见书、律师函件）的 workflow，**除非用户明确豁免联网检索**，必须先运行 `shared/research-gate/SKILL.md`。
 
-运行顺序：
-1. 读取 `shared/research-gate/SKILL.md`（核心逻辑）
-2. 按需读取 `shared/research-gate/references/` 下的参考文档
-3. 完成研究底稿后再进入专项文书生成
+运行顺序（与总路由 `ai-for-china-legal-workflow/SKILL.md`「强制执行顺序」一致）：
+1. 开工前确认：执行 `shared/legal-document-intake/SKILL.md`，输出 `INTAKE_DECISION` 并提问
+2. 选定专项 skill，读其引用库
+3. 读取 `shared/research-gate/SKILL.md`（核心逻辑），按需读取 `shared/research-gate/references/` 下的参考文档
+4. 完成研究底稿后再进入专项文书生成
 
 ### 共享模板
 
@@ -70,6 +71,8 @@ shared/
 
 ```
 各插件 skill（litigation-legal, commercial-legal, 等）
+         │
+         ├── 第零步：shared/legal-document-intake/SKILL.md（开工前确认）；总路由选定专项 skill
          │
          ├── 第一步：shared/research-gate/SKILL.md（研究闸门）
          │
