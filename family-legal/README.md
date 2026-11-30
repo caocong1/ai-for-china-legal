@@ -27,7 +27,7 @@
 编排四个子技能，完成继承权全链分析：
 
 - **`/family-legal:legal-succession-order`** — 法定继承顺序（第一/第二顺序，第1127条）、同顺序均等分配、丧偶儿媳女婿继承（第1129条）
-- **`/family-legal:testate-succession-validity`** — 遗嘱继承效力（遗嘱优先于法定继承、数份遗嘱以最后为准、遗赠扶养协议优先，第1158条）
+- **`/family-legal:testate-succession-validity`** — 遗嘱继承效力（遗嘱优先于法定继承、数份遗嘱以最后为准、遗赠扶养协议优先，第1123条；协议本身见第1158条）
 - **`/family-legal:estate-scope-debt`** — 遗产范围认定（第1122条）、夫妻共同财产析产后继承、遗产债务清偿上限（第1161条）
 - **`/family-legal:subrogation-transmission`** — 代位继承（第1128条）、转继承、丧失继承权（第1125条）
 
