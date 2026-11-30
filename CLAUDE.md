@@ -54,6 +54,7 @@ python3 -c "import json,glob; [json.load(open(f)) for f in glob.glob('**/*.json'
 
 # 已核实为过时或错误的法律表述（新发现的，核实官方原文后加进脚本的规则表）
 python3 scripts/check-stale-law.py
+# 修改轮查律师底稿：先抽文本，再 python3 scripts/check-stale-law.py --file <文本>
 
 # 插件清单（13 个插件与市场清单）
 claude plugin validate .

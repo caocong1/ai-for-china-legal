@@ -132,7 +132,7 @@ description: 中国法研究闸门 — 所有法律文书生成前的强制检�
 
 - `references/source-policy.md` — 引用策略和失败回退链
 - `references/quality-gates.md` — 研究质量闸门
-- `references/search-playbooks.md` — 专项搜索策略（保函、管辖、主体资格、信用修复、用工合规、股权尽调、存量土地变性与合作开发、征收安置析产、安全生产事故行政处罚、上市（含已退市）公司财务造假涉刑、律所服务报价等）
+- `references/search-playbooks.md` — 专项搜索策略（保函、管辖、主体资格、信用修复、用工合规、股权尽调、存量土地变性与合作开发、征收安置析产、安全生产事故行政处罚、上市（含已退市）公司财务造假涉刑、律所服务报价、律所 / 企业选用 AI 工具（厂商评估）等）
 - `scripts/quote_check.py` — 成稿引文与落盘官方原文的逐字比对
 - `../references/guarantee-bond-playbook.md`、`../references/subject-qualification-traps.md` — 保函、担保与特殊主体资格事项的专项清单
 - `references/authoritative-sources.md` — 实测可访问的权威来源 URL 及抓取方式

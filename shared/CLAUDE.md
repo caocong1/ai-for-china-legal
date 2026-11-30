@@ -7,7 +7,7 @@
 ```
 shared/
 ├── CLAUDE.md                          # 本文件
-├── ai-for-china-legal-workflow/       # 顶层自动路由（intake → 选定专项技能（读其引用库）→ 研究闸门 → 专项起草 → 文档交付）
+├── ai-for-china-legal-workflow/       # 顶层自动路由（intake → 选定专项技能（读其引用库）→ 研究闸门 → 专项起草 → 文档交付）；按事项类型的路由在 references/matter-routes.md
 ├── legal-document-intake/             # 法律事项动态 Intake
 │   ├── SKILL.md                       # 问题分档 / 两种提问方式 / INTAKE_DECISION / 执行档 / REVIEW_STATUS
 │   └── references/                    # 问题路由、问卷模式（网页 / Word）、边界示例、操作员快速说明、多模型编排
@@ -16,11 +16,11 @@ shared/
 │   └── references/
 │       ├── authoritative-sources.md   # 实测可访问的权威来源 URL（含税务 / 信用 / 公告源）
 │       ├── quality-gates.md           # 研究质量闸门
-│       ├── search-playbooks.md        # 专项搜索策略（保函、管辖、信用修复、用工合规、股权尽调、存量土地变性、征收析产、安全生产处罚、律所报价、上市公司财务造假涉刑）
+│       ├── search-playbooks.md        # 专项搜索策略（保函、管辖、信用修复、用工合规、股权尽调、存量土地变性、征收析产、安全生产处罚、律所报价、上市公司财务造假涉刑、AI 工具厂商评估）
 │       └── source-policy.md           # 引用策略、原件与摘要规则、失败回退链
 ├── references/                        # 共享模板和 playbook
 │   ├── README.md
-│   ├── document-structures.md         # 诉讼文书结构模板；法律备忘录（致客户）、解散清算意见书、研究文档（非正式意见）、涉案期间刑事合规律师建议书与限阅专报（窄骨架，待律师评价）骨架
+│   ├── document-structures.md         # 诉讼文书结构模板；法律备忘录（致客户）、解散清算意见书、研究文档（非正式意见）、涉案期间刑事合规律师建议书与限阅专报、律所对外培训课件（窄骨架，待律师评价）骨架
 │   ├── guarantee-bond-playbook.md     # 保函/担保案件专用 playbook
 │   ├── subject-qualification-traps.md # 主体资格陷阱清单
 │   ├── due-diligence-playbook.md      # 尽调 / 合规调查数据结构与闸门
