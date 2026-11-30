@@ -105,7 +105,9 @@ JS = """
   function note(n) { var e = document.querySelector('[name="' + n + '"]'); return e ? e.value.trim() : ''; }
   document.getElementById('gen').addEventListener('click', function () {
     var qs = document.querySelectorAll('.q');
-    var parts = [REPLY_HEADER + '（共 ' + qs.length + ' 题）'];
+    // Same count as the handover message: questions exclude material requests (LWC-2026-0024, 0025).
+    var mat = document.querySelectorAll('.q[data-kind="material"]').length;
+    var parts = [REPLY_HEADER + '（共 ' + (qs.length - mat) + ' 题' + (mat ? '，另需材料 ' + mat + ' 项' : '') + '）'];
     qs.forEach(function (q) {
       var id = q.getAttribute('data-id'), kind = q.getAttribute('data-kind');
       var head = q.getAttribute('data-head');
@@ -275,7 +277,7 @@ def handover(spec):
     legend = [n for n in spec.get('notes', []) if n.startswith('代称')]
     legend = '页面用代称：%s。页面不保存、不上传内容。' % '；'.join(n.split('：', 1)[-1].rstrip('。；') for n in legend) \
         if legend else '页面不保存、不上传内容。'
-    lines = ['问卷已生成，链接可以访问（临时链接，收到答复后关闭）：', '<QUESTIONNAIRE_URL>', legend, size, '',
+    lines = ['<QUESTIONNAIRE_URL>', '问卷已生成，链接可以访问（临时链接，收到答复后关闭）。', legend, size, '',
              '可转发律师：',
              '「您好，开始起草前有 %d 个问题想请您确认%s。打开链接勾选后点"生成回复文字"，复制发我即可；'
              '默认题不改就按默认处理。」' % (asked, '，其中%s必须确认' % '、'.join(m.split('【')[0] for m in must) if must else '')]
