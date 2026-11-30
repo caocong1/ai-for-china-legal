@@ -389,8 +389,8 @@
         "ip-legal/skills/ip-clearance/copyright-tradename-domain-clearance/SKILL.md",
         "ip-legal/skills/ip-clearance/clearance-risk-report/SKILL.md"
       ],
-      "source_commit": "b1618d779c75c3890eead97dbf3669ac8e4abbc6",
-      "source_date": "2026-11-23"
+      "source_commit": "3d0f35a7e9afd268a9ee3c3afdbda19dd7fe57a0",
+      "source_date": "2026-11-30"
     },
     {
       "id": "patent-analysis",
@@ -756,8 +756,8 @@
         "ip-legal/skills/patent-analysis/doctrine-of-equivalents/SKILL.md",
         "ip-legal/skills/patent-analysis/prior-art-defense/SKILL.md"
       ],
-      "source_commit": "b1618d779c75c3890eead97dbf3669ac8e4abbc6",
-      "source_date": "2026-11-23"
+      "source_commit": "3d0f35a7e9afd268a9ee3c3afdbda19dd7fe57a0",
+      "source_date": "2026-11-30"
     }
   ]
 }

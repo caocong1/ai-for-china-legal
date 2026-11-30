@@ -360,8 +360,8 @@
         "litigation-legal/skills/evidence-management/evidence-catalog/SKILL.md",
         "litigation-legal/skills/evidence-management/evidence-exchange/SKILL.md"
       ],
-      "source_commit": "b1618d779c75c3890eead97dbf3669ac8e4abbc6",
-      "source_date": "2026-11-23"
+      "source_commit": "3d0f35a7e9afd268a9ee3c3afdbda19dd7fe57a0",
+      "source_date": "2026-11-30"
     },
     {
       "id": "matter-intake",
@@ -649,7 +649,7 @@
           ],
           "legal_basis": [
             "《民法典》（2020年）第188条 — 一般诉讼时效三年（已核实的依据，建议复核），台账中的时效初判以此为依据",
-            "律师-当事人特权在中国法下的类似制度 [条号待验证] — 民事诉讼法没有明确的特权规定，律师执业规则确立了保密义务；成果标题使用特权保护的说法属实践惯例 [待验证]"
+            "律师-当事人特权在中国法下的类似制度 [条号待验证] — 民事诉讼法没有明确的特权规定；律师的保密义务见《律师法》（2026 修正）第四十一条（原第三十八条）：第一款为国家秘密、商业秘密和当事人隐私，第二款为委托人和其他人不愿泄露的情况和信息，有法定例外（2026-11-30 对照国家法律法规数据库核实）；成果标题使用特权保护的说法属实践惯例 [待验证]"
           ],
           "output": "本案事项档案、办案记录第一条、案件总台账新增一行；保存前的预览，以及按本案定制的下一步选项（最多 6 项）",
           "lawyer_check": [
@@ -744,8 +744,8 @@
         "litigation-legal/skills/matter-intake/evidence-preservation/SKILL.md",
         "litigation-legal/skills/matter-intake/initial-theory/SKILL.md"
       ],
-      "source_commit": "b1618d779c75c3890eead97dbf3669ac8e4abbc6",
-      "source_date": "2026-11-23"
+      "source_commit": "3d0f35a7e9afd268a9ee3c3afdbda19dd7fe57a0",
+      "source_date": "2026-11-30"
     }
   ]
 }
