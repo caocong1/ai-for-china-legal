@@ -50,6 +50,10 @@ bash scripts/cleanup-skills.sh  # 卸载
 
 注册后，在 Qwen Code 中打开本项目目录，各 skill 将自动加载。详见 [INSTALL.md](INSTALL.md)。
 
+## 迭代本仓库的技能
+
+在本仓库打开 Codex，输入 `$iterate-china-legal-skills 根据最近的律师反馈迭代一轮` 可改进业务技能。输入 `$iterate-china-legal-skills 复查上一轮的采纳决定，迭代维护技能自身` 可改进维护流程。Claude Code 的项目级命令为 `/iterate-china-legal-skills`。每轮以同一任务对照新旧版本，用独立留出例检查退化，决定和下一步保存在 `.planning/skill-iterations/`。[维护技能正文](.agents/skills/iterate-china-legal-skills/SKILL.md)
+
 ## 给律师看的 skill 说明
 
 `docs/` 是一套静态页面，把每个 skill 改写成律师能读的说明：能做什么、怎么做到、分几步、内置了哪些法律判断，并把可以提意见的地方逐条标出、一键复制成引用。在线地址：https://caocong1.github.io/ai-for-china-legal/ （GitHub Pages，`master` 分支 `/docs` 目录）；本地直接打开 `docs/index.html` 也可以。
