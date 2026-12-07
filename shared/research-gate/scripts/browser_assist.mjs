@@ -14,6 +14,7 @@
 //   ... clicktext <文字> [--wait 秒]  按可见文字点击（清单里没有的脚本按钮，如「搜索」）
 //   ... text [--from 文字] [--max 字数]  读页面文本（--from：从该文字第一次出现处读起）
 //   ... wait [--timeout 秒]        等用户完成登录或验证，完成即返回（默认 110 秒，不必让用户回复）
+//   ... wait --change [--timeout 秒]  等用户亲手操作后页面变化（站点不响应程序点击时）
 //   ... save <文件> [--query 条件] [--from 文字]  页面文本落盘，文件头写网址、时间、条件
 //   ... shot <png 文件>            截图当前可见区域（看状态用，不从截图转写数据）
 //   ... tabs | tab <序号>          列出 / 切换标签页
@@ -33,14 +34,22 @@ const STATE = path.join(path.dirname(PROFILE), 'browser-assist-state.json');
 const CDP = `http://127.0.0.1:${PORT}`;
 
 // 需要用户接手的页面信号（登录墙、验证码、滑块）
-const GATE = /扫码登录|支付宝扫码|账号密码登录|请登录|验证码|滑块|拖动.{0,6}(滑块|拼图|验证)|安全验证|人机验证|点选|向右滑动|请完成验证/;
+const GATE = /扫码登录|支付宝扫码|账号密码登录|请登录|验证码|滑块|拖动.{0,6}(滑块|拼图|验证)|安全验证|人机验证|点选|向右滑动|请完成验证|看不清.{0,4}换一张|依次点击|刷新验证|拖动.{0,10}拼图/;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const out = (s) => process.stdout.write(s.endsWith('\n') ? s : s + '\n');
 const fail = (s) => { process.stderr.write(s + '\n'); process.exit(1); };
 
 function readState() {
-  try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { return { tab: -1 }; }
+  try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { return {}; }
+}
+
+// 标签页在浏览器里的唯一编号：每次连接时页面顺序可能不同，按它认「当前标签页」
+async function targetId(ctx, page) {
+  const s = await ctx.newCDPSession(page);
+  const { targetInfo } = await s.send('Target.getTargetInfo');
+  await s.detach().catch(() => {});
+  return targetInfo.targetId;
 }
 function writeState(s) {
   fs.mkdirSync(path.dirname(STATE), { recursive: true });
@@ -74,11 +83,17 @@ async function connect() {
   const ctx = browser.contexts()[0];
   let pages = ctx.pages().filter((p) => !p.url().startsWith('devtools://'));
   if (!pages.length) pages = [await ctx.newPage()];
+  // 按唯一编号排序，tabs 列出的序号在各次连接之间保持一致
+  const ids = await Promise.all(pages.map((p) => targetId(ctx, p)));
+  const order = ids.map((id, i) => [id, pages[i]]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  pages = order.map((x) => x[1]);
+  const sortedIds = order.map((x) => x[0]);
   const st = readState();
-  const idx = st.tab >= 0 && st.tab < pages.length ? st.tab : pages.length - 1;
+  const found = sortedIds.indexOf(st.target);
+  const idx = found >= 0 ? found : pages.length - 1;
   const page = pages[idx];
   page.setDefaultTimeout(20000);
-  return { browser, ctx, pages, page, idx };
+  return { browser, ctx, pages, page, idx, ids: sortedIds };
 }
 
 async function status(page) {
@@ -86,14 +101,27 @@ async function status(page) {
   // 主页面和各 iframe 的文字都看（登录框常在 iframe 里）；标题是登录 / 注册页也算
   let text = '';
   for (const f of page.frames()) text += '\n' + await f.evaluate(() => document.body ? document.body.innerText : '').catch(() => '');
-  const gate = text.match(GATE) || (/登录|注册/.test(title) ? [`标题：${title}`] : null);
+  // 可见的密码框也算登录墙（统一认证页标题里常没有「登录」；网址带 login 不作依据，登录后的回调地址也可能带着）
+  const pwd = await page.evaluate(() => [...document.querySelectorAll('input[type=password]')]
+    .some((e) => e.getBoundingClientRect().width > 0)).catch(() => false);
+  const gate = text.match(GATE) || (/登录|注册/.test(title) ? [`标题：${title}`] : null) ||
+    (pwd ? ['密码输入框'] : null);
   return { url: page.url(), title, gate: gate ? gate[0] : '' };
+}
+
+// 打开页面后等它真正加载完：有的站先走一道加载校验（标题为 Loading…），校验完才渲染出可用页面
+async function settle(page) {
+  await page.waitForLoadState('load', { timeout: 30000 }).catch(() => {});
+  for (let i = 0; i < 30 && /^Loading/i.test(await page.title().catch(() => '')); i++) await sleep(1000);
+  await page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+  await sleep(1500);
 }
 
 // 等用户在窗口里完成登录或验证：页面信号消失即返回（用户不必回复）
 async function waitUser(page, secs) {
   const end = Date.now() + secs * 1000;
   let s = await status(page);
+  if (!s.gate) return '页面不需要登录或验证。\n' + statusLine(s);
   while (s.gate && Date.now() < end) { await sleep(2000); s = await status(page); }
   if (!s.gate) await sleep(1500); // 验证通过后页面还要加载结果
   return s.gate ? `仍需用户接手（已等 ${secs} 秒）。再运行 wait 继续等，或问用户是否放弃本项。\n` + statusLine(s)
@@ -158,9 +186,19 @@ async function target(page, ref) {
 
 async function pageText(page, max, from = '') {
   const t = await page.evaluate(() => document.body ? document.body.innerText : '');
-  // 隐去登录账号和手机号：页面顶部常显示「欢迎您，账号」，不进对话和存档
-  let s = t.replace(/欢迎您[，,]\s*\S+/g, '欢迎您，〔账号已隐去〕').replace(/(?<!\d)1[3-9]\d{9}(?!\d)/g, '〔手机号已隐去〕')
-    .replace(/\n{3,}/g, '\n\n').trim();
+  // 隐去登录账号：页面顶部登录区常显示「欢迎您，账号」或手机号。只取页首 300 字里的账号，
+  // 再在全文替换这个确切字符串；正文里的金额、代码等数字不动
+  const accounts = new Set();
+  const head = t.slice(0, 300);
+  for (const m of head.matchAll(/欢迎您[，,]\s*(\S+)/g)) accounts.add(m[1]);
+  for (const line of head.split('\n')) {
+    const l = line.trim();
+    const m = l.match(/(?<!\d)1[3-9]\d{9}(?!\d)/);
+    if (m && (l === m[0] || /退出|个人中心|我的|欢迎/.test(l))) accounts.add(m[0]);
+  }
+  let s = t;
+  for (const a of accounts) s = s.split(a).join('〔账号已隐去〕');
+  s = s.replace(/\n{3,}/g, '\n\n').trim();
   if (from) {
     const i = s.indexOf(from);
     s = i >= 0 ? s.slice(i) : `（页面里没有「${from}」，以下为全文）\n` + s;
@@ -195,13 +233,13 @@ async function main() {
       child.unref();
       for (let i = 0; i < 40 && !(await alive()); i++) await sleep(250);
       if (!(await alive())) fail('Chrome 已启动但连不上调试端口；检查端口 ' + PORT + ' 是否被占用');
-      writeState({ tab: -1 });
-      await sleep(args[0] ? 2500 : 300);
+      writeState({});
+      if (args[0]) { const c = await connect(); await settle(c.page); await c.browser.close().catch(() => {}); }
       out(`已打开浏览器窗口（profile：${PROFILE}）。`);
     } else if (args[0]) {
       const { browser, page } = await connect();
       await page.goto(args[0], { waitUntil: 'domcontentloaded', timeout: 45000 });
-      await sleep(1500);
+      await settle(page);
       out(statusLine(await status(page)));
       await browser.close().catch(() => {});
       return;
@@ -224,14 +262,14 @@ async function main() {
     return;
   }
 
-  const { browser, pages, page, idx } = await connect();
+  const { browser, pages, page, idx, ids } = await connect();
   try {
     switch (cmd) {
       case 'open': {
         const w = Number(arg(args, '--wait', 0));
         if (!args[0]) fail('用法：open <网址> [--wait 秒]');
         await page.goto(args[0], { waitUntil: 'domcontentloaded', timeout: 45000 });
-        await sleep(1500);
+        await settle(page);
         const s = await status(page);
         out(s.gate && w ? await waitUser(page, w) : statusLine(s));
         break;
@@ -263,7 +301,8 @@ async function main() {
         if (cmd === 'click') el = await target(page, args[0]);
         else {
           const text = args.join(' ');
-          const loc = page.getByText(text, { exact: true }).filter({ visible: true });
+          let loc = page.getByText(text, { exact: true }).filter({ visible: true });
+          if (!(await loc.count())) loc = page.getByText(text).filter({ visible: true }); // 文字和数字在同一元素里时
           const n = await loc.count();
           if (!n) fail(`页面上没有可见的「${text}」`);
           el = loc.first();
@@ -279,9 +318,7 @@ async function main() {
         const now = page.context().pages();
         const fresh = now.find((p) => !before.has(p));
         if (fresh) {
-          // 与 connect() 的标签页序号口径一致（去掉 devtools 页）
-          const list = now.filter((p) => !p.url().startsWith('devtools://'));
-          writeState({ tab: list.indexOf(fresh) });
+          writeState({ target: await targetId(page.context(), fresh) });
           await fresh.waitForLoadState('domcontentloaded').catch(() => {});
           await sleep(1500);
           out('点击后打开了新标签页，已切换过去。');
@@ -301,7 +338,20 @@ async function main() {
         break;
       }
       case 'wait': {
-        out(await waitUser(page, Number(arg(args, '--timeout', 110))));
+        const secs = Number(arg(args, '--timeout', 110));
+        if (args.includes('--change')) {
+          // 用户亲手操作（站点不响应程序点击时）：等任一标签页的网址或当前页文字变化
+          const sig = async () => (await page.context().pages().map((p) => p.url()).join('|')) +
+            (await page.evaluate(() => document.body ? document.body.innerText.length : 0).catch(() => 0));
+          const start = await sig();
+          const end = Date.now() + secs * 1000;
+          while ((await sig()) === start && Date.now() < end) await sleep(2000);
+          const changed = (await sig()) !== start;
+          if (changed) await sleep(2500);
+          out(changed ? '页面有变化（用户已操作），可以继续；用 tabs 看是否打开了新标签页。' : `已等 ${secs} 秒，页面没有变化。`);
+          break;
+        }
+        out(await waitUser(page, secs));
         break;
       }
       case 'save': {
@@ -331,7 +381,7 @@ async function main() {
       case 'tab': {
         const n = Number(args[0]);
         if (!(n >= 0 && n < pages.length)) fail(`没有标签页 ${args[0]}；用 tabs 查看`);
-        writeState({ tab: n });
+        writeState({ target: ids[n] });
         await pages[n].bringToFront();
         out(statusLine(await status(pages[n])));
         break;
