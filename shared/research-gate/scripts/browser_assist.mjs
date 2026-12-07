@@ -17,7 +17,10 @@
 //   ... wait --change [--timeout 秒]  等用户亲手操作后页面变化（站点不响应程序点击时）
 //   ... save <文件> [--query 条件] [--from 文字]  页面文本落盘，文件头写网址、时间、条件
 //   ... shot <png 文件>            截图当前可见区域（看状态用，不从截图转写数据）
+//   ... press <编号> <键>          在输入框里按键（如 Enter）
 //   ... tabs | tab <序号>          列出 / 切换标签页
+//   ... notes [域名]               读本机站点笔记（默认当前页面的域名；all 列出全部）
+//   ... note <文字>                给当前页面的域名记一条经验（自动带日期；不记账号、查询对象和结果）
 //   ... stop                       关闭浏览器（登录态保留在 profile）
 // 环境变量：BROWSER_ASSIST_PROFILE（profile 目录）、BROWSER_ASSIST_PORT（默认 9333）、CHROME_PATH。
 
@@ -31,12 +34,21 @@ const require = createRequire(import.meta.url);
 const PORT = Number(process.env.BROWSER_ASSIST_PORT || 9333);
 const PROFILE = process.env.BROWSER_ASSIST_PROFILE || path.join(os.homedir(), '.cache', 'ai-for-china-legal', 'browser-assist-profile');
 const STATE = path.join(path.dirname(PROFILE), 'browser-assist-state.json');
+// 本机站点笔记：每行「日期\t域名\t经验」，不进仓库；站点改版后由使用者现场补记
+const NOTES = path.join(path.dirname(PROFILE), 'site-notes.tsv');
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const CDP = `http://127.0.0.1:${PORT}`;
 
 // 需要用户接手的页面信号（登录墙、验证码、滑块）
 const GATE = /扫码登录|支付宝扫码|账号密码登录|请登录|验证码|滑块|拖动.{0,6}(滑块|拼图|验证)|安全验证|人机验证|点选|向右滑动|请完成验证|看不清.{0,4}换一张|依次点击|刷新验证|拖动.{0,10}拼图/;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 没给网址时窗口里显示的说明页：空白窗口容易被当成多余窗口关掉
+const WELCOME = 'data:text/html;charset=utf-8,' + encodeURIComponent(
+  '<title>AI 协同查询窗口（请勿关闭）</title><body style="font:18px/1.8 -apple-system,sans-serif;padding:3em;color:#333">' +
+  '<h2>AI 协同查询窗口</h2><p>这是 AI 代您查询官方网站用的浏览器窗口，<b>请不要关闭</b>。</p>' +
+  '<p>需要您登录、扫码或完成验证时，AI 会在对话里告诉您在哪个页面操作；完成后不用回复，AI 会自动继续。</p>' +
+  '<p>查询结束后 AI 会关闭这个窗口，登录状态保留在本机。</p></body>');
 const out = (s) => process.stdout.write(s.endsWith('\n') ? s : s + '\n');
 // 输出被 head 一类命令提前截断时（EPIPE）不报错，操作本身已完成
 process.stdout.on('error', (e) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
@@ -124,14 +136,18 @@ async function waitUser(page, secs) {
   const end = Date.now() + secs * 1000;
   let s = await status(page);
   if (!s.gate) return '页面不需要登录或验证。\n' + statusLine(s);
-  while (s.gate && Date.now() < end) { await sleep(2000); s = await status(page); }
+  // 信号消失但页面空白（跳转中、被清空）不算完成，等到有内容的页面
+  const blank = async () => page.url() === 'about:blank' ||
+    !(await page.evaluate(() => (document.body ? document.body.innerText.trim().length : 0)).catch(() => 0));
+  while ((s.gate || await blank()) && Date.now() < end) { await sleep(2000); s = await status(page); }
   if (!s.gate) await sleep(1500); // 验证通过后页面还要加载结果
+  if (!s.gate && await blank()) return `页面空白（已等 ${secs} 秒），登录或验证可能未完成：用 tabs 看看，或重新 open 入口。\n` + statusLine(s);
   return s.gate ? `仍需用户接手（已等 ${secs} 秒）。再运行 wait 继续等，或问用户是否放弃本项。\n` + statusLine(s)
     : '用户已完成登录或验证，可以继续。\n' + statusLine(await status(page));
 }
 
 function statusLine(s) {
-  return `网址：${s.url}\n标题：${s.title}\n` +
+  return `网址：${s.url.startsWith('data:') ? '（说明页）' : s.url}\n标题：${s.title}\n` +
     (s.gate ? `需要用户接手：页面出现「${s.gate}」。请用户在浏览器窗口里完成登录或验证，完成后再继续（不要自己操作验证码）。` : '需要用户接手：否');
 }
 
@@ -232,7 +248,7 @@ async function main() {
       fs.mkdirSync(PROFILE, { recursive: true });
       const child = spawn(exe, [
         `--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PORT}`, '--remote-debugging-address=127.0.0.1',
-        '--no-first-run', '--no-default-browser-check', '--lang=zh-CN', args[0] || 'about:blank',
+        '--no-first-run', '--no-default-browser-check', '--lang=zh-CN', args[0] || WELCOME,
       ], { detached: true, stdio: 'ignore' });
       child.unref();
       for (let i = 0; i < 40 && !(await alive()); i++) await sleep(250);
@@ -263,6 +279,14 @@ async function main() {
     const s = await b.newBrowserCDPSession();
     await s.send('Browser.close').catch(() => {});
     out('已关闭浏览器；登录态保留在 profile。');
+    return;
+  }
+
+  if (cmd === 'notes' && args[0]) {
+    const want = args[0].replace(/^www\./, '');
+    const lines = fs.existsSync(NOTES) ? fs.readFileSync(NOTES, 'utf8').split('\n').filter(Boolean) : [];
+    const hit = want === 'all' ? lines : lines.filter((l) => { const h = l.split('\t')[1] || ''; return h === want || h.endsWith('.' + want) || want.endsWith('.' + h); });
+    out(hit.length ? hit.join('\n') : `本机没有「${want}」的笔记（${NOTES}）。`);
     return;
   }
 
@@ -368,6 +392,33 @@ async function main() {
         fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
         fs.writeFileSync(file, head + body + '\n');
         out(`已保存 ${file}（${body.length} 字）`);
+        break;
+      }
+      case 'press': {
+        const w = Number(arg(args, '--wait', 0));
+        const [ref, key] = args;
+        if (!key) fail('用法：press <编号> <键>（如 Enter）');
+        await (await target(page, ref)).press(key);
+        await sleep(2500);
+        const s = await status(page);
+        out(s.gate && w ? await waitUser(page, w) : statusLine(s));
+        break;
+      }
+      case 'notes': {
+        const h = hostOf(page.url());
+        const lines = fs.existsSync(NOTES) ? fs.readFileSync(NOTES, 'utf8').split('\n').filter(Boolean) : [];
+        const hit = lines.filter((l) => (l.split('\t')[1] || '') === h);
+        out(hit.length ? hit.join('\n') : `本机没有「${h}」的笔记（${NOTES}）。`);
+        break;
+      }
+      case 'note': {
+        const text = args.join(' ').replace(/[\t\n]+/g, ' ').trim();
+        if (!text) fail('用法：note <经验>');
+        const h = hostOf(page.url());
+        if (!h) fail('当前页面没有域名，先打开要记的网站');
+        fs.mkdirSync(path.dirname(NOTES), { recursive: true });
+        fs.appendFileSync(NOTES, `${new Date().toISOString().slice(0, 10)}\t${h}\t${text}\n`);
+        out(`已记入本机站点笔记：${h}`);
         break;
       }
       case 'shot': {
