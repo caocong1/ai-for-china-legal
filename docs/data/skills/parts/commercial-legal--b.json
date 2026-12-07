@@ -316,8 +316,8 @@
         "commercial-legal/skills/cold-start-interview/document-style/SKILL.md",
         "commercial-legal/skills/cold-start-interview/jurisdiction-profile/SKILL.md"
       ],
-      "source_commit": "d593aa246ca188c70094393530484872ef63349d",
-      "source_date": "2026-11-30"
+      "source_commit": "b5151d047df4307582d0ec4ee24fd06c4644aeaf",
+      "source_date": "2026-12-07"
     },
     {
       "id": "contract-review",
@@ -672,7 +672,7 @@
         },
         {
           "file": "shared/legal-document-intake/references/question-routing.md",
-          "why": "合同审查的常见候选问题（含本轮底稿是哪一版、会扩大审查范围的选项不按默认、委托人是否同意用 AI 处理材料），只挑与本事项相关的问，不照单全问"
+          "why": "合同审查的常见候选问题（含本轮底稿是哪一版、会扩大审查范围的选项不按默认、有人提出 AI 处理限制但范围不清时问限制到什么程度），只挑与本事项相关的问，不照单全问"
         },
         {
           "file": "commercial-legal/CLAUDE.md",
@@ -725,8 +725,8 @@
         "commercial-legal/skills/contract-review/negotiation-points/SKILL.md",
         "commercial-legal/skills/contract-review/output-formatting/SKILL.md"
       ],
-      "source_commit": "3d0f35a7e9afd268a9ee3c3afdbda19dd7fe57a0",
-      "source_date": "2026-11-30"
+      "source_commit": "b5151d047df4307582d0ec4ee24fd06c4644aeaf",
+      "source_date": "2026-12-07"
     }
   ]
 }

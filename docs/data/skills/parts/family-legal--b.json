@@ -381,8 +381,8 @@
         "family-legal/skills/divorce-agreement/debt-handling/SKILL.md",
         "family-legal/skills/divorce-agreement/effectiveness-registration/SKILL.md"
       ],
-      "source_commit": "3d0f35a7e9afd268a9ee3c3afdbda19dd7fe57a0",
-      "source_date": "2026-11-30"
+      "source_commit": "b5151d047df4307582d0ec4ee24fd06c4644aeaf",
+      "source_date": "2026-12-07"
     },
     {
       "id": "will-drafting",
@@ -780,8 +780,8 @@
         "family-legal/skills/will-drafting/content-reserved-share/SKILL.md",
         "family-legal/skills/will-drafting/witnessing-effectiveness/SKILL.md"
       ],
-      "source_commit": "3d0f35a7e9afd268a9ee3c3afdbda19dd7fe57a0",
-      "source_date": "2026-11-30"
+      "source_commit": "b5151d047df4307582d0ec4ee24fd06c4644aeaf",
+      "source_date": "2026-12-07"
     }
   ]
 }

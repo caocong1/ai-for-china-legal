@@ -393,8 +393,8 @@
         "employment-legal/skills/cold-start-interview/risk-escalation/SKILL.md",
         "employment-legal/skills/cold-start-interview/style-local-rules/SKILL.md"
       ],
-      "source_commit": "3d0f35a7e9afd268a9ee3c3afdbda19dd7fe57a0",
-      "source_date": "2026-11-30"
+      "source_commit": "b5151d047df4307582d0ec4ee24fd06c4644aeaf",
+      "source_date": "2026-12-07"
     },
     {
       "id": "workforce-compliance-dd",
@@ -803,7 +803,7 @@
         "employment-legal/skills/workforce-compliance-dd/dd-report-assembly/SKILL.md",
         "employment-legal/skills/_shared/outsourcing-compliance-playbook.md"
       ],
-      "source_commit": "ca4c3a880d673dd74b5863d351a44c864132d532",
+      "source_commit": "b5151d047df4307582d0ec4ee24fd06c4644aeaf",
       "source_date": "2026-12-07"
     }
   ]
