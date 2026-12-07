@@ -38,6 +38,8 @@ const GATE = /扫码登录|支付宝扫码|账号密码登录|请登录|验证�
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const out = (s) => process.stdout.write(s.endsWith('\n') ? s : s + '\n');
+// 输出被 head 一类命令提前截断时（EPIPE）不报错，操作本身已完成
+process.stdout.on('error', (e) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
 const fail = (s) => { process.stderr.write(s + '\n'); process.exit(1); };
 
 function readState() {
@@ -109,10 +111,10 @@ async function status(page) {
   return { url: page.url(), title, gate: gate ? gate[0] : '' };
 }
 
-// 打开页面后等它真正加载完：有的站先走一道加载校验（标题为 Loading…），校验完才渲染出可用页面
+// 打开页面后等它真正加载完：有的站先走一道加载校验（标题为 Loading… / Environment Checking），校验完才渲染出可用页面
 async function settle(page) {
   await page.waitForLoadState('load', { timeout: 30000 }).catch(() => {});
-  for (let i = 0; i < 30 && /^Loading/i.test(await page.title().catch(() => '')); i++) await sleep(1000);
+  for (let i = 0; i < 30 && /^(Loading|Environment Checking|Just a moment|请稍候)/i.test(await page.title().catch(() => '')); i++) await sleep(1000);
   await page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
   await sleep(1500);
 }
@@ -195,6 +197,8 @@ async function pageText(page, max, from = '') {
     const l = line.trim();
     const m = l.match(/(?<!\d)1[3-9]\d{9}(?!\d)/);
     if (m && (l === m[0] || /退出|个人中心|我的|欢迎/.test(l))) accounts.add(m[0]);
+    // 站点自己部分打码的账号单独成行（如「135...」「135****1234」）
+    else if (/^1\d{2,10}(\.{2,3}|…|\*{2,})\d{0,4}$/.test(l)) accounts.add(l);
   }
   let s = t;
   for (const a of accounts) s = s.split(a).join('〔账号已隐去〕');
