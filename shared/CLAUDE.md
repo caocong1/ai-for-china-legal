@@ -15,6 +15,7 @@ shared/
 │   ├── SKILL.md                       # 研究闸门核心逻辑
 │   └── references/
 │       ├── authoritative-sources.md   # 实测可访问的权威来源 URL（含税务 / 信用 / 公告源）
+│       ├── browser-assisted-lookup.md # 需登录或验证码的官方查询站：用户过验证，agent 填写检索、读取汇总
 │       ├── quality-gates.md           # 研究质量闸门
 │       ├── search-playbooks.md        # 专项搜索策略（保函、管辖、信用修复、用工合规、股权尽调、存量土地变性、征收析产、安全生产处罚、律所报价、上市公司财务造假涉刑、AI 工具厂商评估）
 │       └── source-policy.md           # 引用策略、原件与摘要规则、失败回退链

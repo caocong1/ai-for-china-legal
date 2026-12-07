@@ -1,0 +1,348 @@
+#!/usr/bin/env node
+// 浏览器协同查询命令行：任何能跑 shell 的 agent 都可用（不依赖某个平台的浏览器插件）。
+// 打开一个可见的本机 Chrome（独立 profile，登录态保存在本机），之后每条命令连上它操作一次就退出，
+// 浏览器一直开着：登录、扫码、滑块由用户在窗口里完成，填写、点击、读取由 agent 用本命令完成。
+// 不识别、不操作任何验证码；不并发。规则见 ../references/browser-assisted-lookup.md。
+//
+// 用法（从仓库根目录）：
+//   node shared/research-gate/scripts/browser_assist.mjs start [网址]
+//   ... open <网址> [--wait 秒]    当前标签页打开网址；带 --wait 时遇到登录或验证就等用户完成
+//   ... look [--find 文字]         页面状态 + 可操作元素清单（带编号；--find 只列含该文字的）
+//   ... fill <编号> <文字>         填写输入框
+//   ... select <编号> <选项文字>   选下拉框
+//   ... click <编号> [--wait 秒]   点击；带 --wait 时遇到登录或验证就等用户完成再返回
+//   ... clicktext <文字> [--wait 秒]  按可见文字点击（清单里没有的脚本按钮，如「搜索」）
+//   ... text [--from 文字] [--max 字数]  读页面文本（--from：从该文字第一次出现处读起）
+//   ... wait [--timeout 秒]        等用户完成登录或验证，完成即返回（默认 110 秒，不必让用户回复）
+//   ... save <文件> [--query 条件] [--from 文字]  页面文本落盘，文件头写网址、时间、条件
+//   ... shot <png 文件>            截图当前可见区域（看状态用，不从截图转写数据）
+//   ... tabs | tab <序号>          列出 / 切换标签页
+//   ... stop                       关闭浏览器（登录态保留在 profile）
+// 环境变量：BROWSER_ASSIST_PROFILE（profile 目录）、BROWSER_ASSIST_PORT（默认 9333）、CHROME_PATH。
+
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const PORT = Number(process.env.BROWSER_ASSIST_PORT || 9333);
+const PROFILE = process.env.BROWSER_ASSIST_PROFILE || path.join(os.homedir(), '.cache', 'ai-for-china-legal', 'browser-assist-profile');
+const STATE = path.join(path.dirname(PROFILE), 'browser-assist-state.json');
+const CDP = `http://127.0.0.1:${PORT}`;
+
+// 需要用户接手的页面信号（登录墙、验证码、滑块）
+const GATE = /扫码登录|支付宝扫码|账号密码登录|请登录|验证码|滑块|拖动.{0,6}(滑块|拼图|验证)|安全验证|人机验证|点选|向右滑动|请完成验证/;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const out = (s) => process.stdout.write(s.endsWith('\n') ? s : s + '\n');
+const fail = (s) => { process.stderr.write(s + '\n'); process.exit(1); };
+
+function readState() {
+  try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { return { tab: -1 }; }
+}
+function writeState(s) {
+  fs.mkdirSync(path.dirname(STATE), { recursive: true });
+  fs.writeFileSync(STATE, JSON.stringify(s));
+}
+
+function chromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const c = {
+    darwin: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'],
+    win32: [
+      path.join(process.env['PROGRAMFILES'] || 'C:\\Program Files', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(process.env['LOCALAPPDATA'] || '', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)', 'Microsoft\\Edge\\Application\\msedge.exe'),
+    ],
+    linux: ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge'],
+  }[process.platform] || [];
+  return c.find((p) => p && fs.existsSync(p));
+}
+
+async function alive() {
+  try { return (await fetch(`${CDP}/json/version`)).ok; } catch { return false; }
+}
+
+async function connect() {
+  if (!(await alive())) fail('浏览器没有开着。先运行：start [网址]');
+  let chromium;
+  try { ({ chromium } = require('playwright-core')); } catch { fail('缺少依赖 playwright-core：在仓库根目录执行 npm install'); }
+  const browser = await chromium.connectOverCDP(CDP);
+  const ctx = browser.contexts()[0];
+  let pages = ctx.pages().filter((p) => !p.url().startsWith('devtools://'));
+  if (!pages.length) pages = [await ctx.newPage()];
+  const st = readState();
+  const idx = st.tab >= 0 && st.tab < pages.length ? st.tab : pages.length - 1;
+  const page = pages[idx];
+  page.setDefaultTimeout(20000);
+  return { browser, ctx, pages, page, idx };
+}
+
+async function status(page) {
+  const title = await page.title().catch(() => '');
+  // 主页面和各 iframe 的文字都看（登录框常在 iframe 里）；标题是登录 / 注册页也算
+  let text = '';
+  for (const f of page.frames()) text += '\n' + await f.evaluate(() => document.body ? document.body.innerText : '').catch(() => '');
+  const gate = text.match(GATE) || (/登录|注册/.test(title) ? [`标题：${title}`] : null);
+  return { url: page.url(), title, gate: gate ? gate[0] : '' };
+}
+
+// 等用户在窗口里完成登录或验证：页面信号消失即返回（用户不必回复）
+async function waitUser(page, secs) {
+  const end = Date.now() + secs * 1000;
+  let s = await status(page);
+  while (s.gate && Date.now() < end) { await sleep(2000); s = await status(page); }
+  if (!s.gate) await sleep(1500); // 验证通过后页面还要加载结果
+  return s.gate ? `仍需用户接手（已等 ${secs} 秒）。再运行 wait 继续等，或问用户是否放弃本项。\n` + statusLine(s)
+    : '用户已完成登录或验证，可以继续。\n' + statusLine(await status(page));
+}
+
+function statusLine(s) {
+  return `网址：${s.url}\n标题：${s.title}\n` +
+    (s.gate ? `需要用户接手：页面出现「${s.gate}」。请用户在浏览器窗口里完成登录或验证，完成后再继续（不要自己操作验证码）。` : '需要用户接手：否');
+}
+
+// 给可操作元素编号（写入 data-ba 属性），输出清单
+async function look(page, find = '') {
+  const items = await page.evaluate((find) => {
+    const vis = (el) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+    };
+    const labelOf = (el) => {
+      const id = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      const t = (id && id.innerText) || el.getAttribute('aria-label') || el.getAttribute('placeholder') ||
+        el.getAttribute('title') || el.getAttribute('name') || el.innerText || el.value || '';
+      return t.replace(/\s+/g, ' ').trim();
+    };
+    // 表单控件在前、链接在后，全部编号；不带 --find 时链接只列前 60 个（列表页常有大量滚动链接）
+    const controls = [...document.querySelectorAll('input:not([type=hidden]), textarea, select, button, [role=button], .btn')];
+    const isControl = new Set(controls);
+    const links = [...document.querySelectorAll('a[href], [onclick]')].filter((el) => !isControl.has(el));
+    document.querySelectorAll('[data-ba]').forEach((e) => e.removeAttribute('data-ba'));
+    const res = [];
+    let n = 0;
+    let linkCount = 0;
+    let skipped = 0;
+    for (const el of [...controls, ...links]) {
+      if (!vis(el)) continue;
+      n += 1;
+      el.setAttribute('data-ba', String(n));
+      const label = labelOf(el);
+      if (find ? !label.includes(find) : !isControl.has(el) && ++linkCount > 60) { skipped += 1; continue; }
+      const tag = el.tagName.toLowerCase();
+      const kind = tag === 'input' ? `input:${el.type || 'text'}` : tag;
+      let extra = '';
+      if (tag === 'select') extra = ' 选项：' + [...el.options].slice(0, 12).map((o) => o.text.trim()).join('/');
+      if (tag === 'input' || tag === 'textarea') extra = el.value ? ` 当前值：${el.value.slice(0, 30)}` : '';
+      // 表格行里的链接带上同行文字，便于分辨「查看」是哪一行
+      const row = !isControl.has(el) && el.closest('tr');
+      const ctx = row ? '  ←行：' + row.innerText.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+      res.push(`[${n}] ${kind} ${label.slice(0, 60)}${extra}${ctx}`);
+    }
+    if (skipped) res.push(find ? `（其余 ${skipped} 个元素不含「${find}」）` : `（另有 ${skipped} 个链接未列出；用 look --find 文字 查找，读内容用 text）`);
+    return res;
+  }, find);
+  return items.join('\n') || '（没有可见的可操作元素）';
+}
+
+async function target(page, ref) {
+  const loc = page.locator(`[data-ba="${ref}"]`);
+  if (!(await loc.count())) fail(`找不到编号 ${ref}：页面可能已变化，先运行 look 重新编号`);
+  return loc.first();
+}
+
+async function pageText(page, max, from = '') {
+  const t = await page.evaluate(() => document.body ? document.body.innerText : '');
+  // 隐去登录账号和手机号：页面顶部常显示「欢迎您，账号」，不进对话和存档
+  let s = t.replace(/欢迎您[，,]\s*\S+/g, '欢迎您，〔账号已隐去〕').replace(/(?<!\d)1[3-9]\d{9}(?!\d)/g, '〔手机号已隐去〕')
+    .replace(/\n{3,}/g, '\n\n').trim();
+  if (from) {
+    const i = s.indexOf(from);
+    s = i >= 0 ? s.slice(i) : `（页面里没有「${from}」，以下为全文）\n` + s;
+  }
+  return s.length > max ? s.slice(0, max) + `\n……（已截断，共 ${s.length} 字；用 --max 调大）` : s;
+}
+
+function arg(args, name, dflt) {
+  const i = args.indexOf(name);
+  if (i < 0) return dflt;
+  const v = args[i + 1];
+  args.splice(i, 2);
+  return v;
+}
+
+async function main() {
+  const [cmd, ...args] = process.argv.slice(2);
+  if (!cmd || cmd === 'help' || cmd === '--help') {
+    out(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n'));
+    return;
+  }
+
+  if (cmd === 'start') {
+    if (!(await alive())) {
+      const exe = chromePath();
+      if (!exe) fail('没找到 Chrome / Edge。安装 Google Chrome，或用 CHROME_PATH 指定浏览器程序路径');
+      fs.mkdirSync(PROFILE, { recursive: true });
+      const child = spawn(exe, [
+        `--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PORT}`, '--remote-debugging-address=127.0.0.1',
+        '--no-first-run', '--no-default-browser-check', '--lang=zh-CN', args[0] || 'about:blank',
+      ], { detached: true, stdio: 'ignore' });
+      child.unref();
+      for (let i = 0; i < 40 && !(await alive()); i++) await sleep(250);
+      if (!(await alive())) fail('Chrome 已启动但连不上调试端口；检查端口 ' + PORT + ' 是否被占用');
+      writeState({ tab: -1 });
+      await sleep(args[0] ? 2500 : 300);
+      out(`已打开浏览器窗口（profile：${PROFILE}）。`);
+    } else if (args[0]) {
+      const { browser, page } = await connect();
+      await page.goto(args[0], { waitUntil: 'domcontentloaded', timeout: 45000 });
+      await sleep(1500);
+      out(statusLine(await status(page)));
+      await browser.close().catch(() => {});
+      return;
+    } else {
+      out('浏览器已经开着。');
+    }
+    const { browser, page } = await connect();
+    out(statusLine(await status(page)));
+    await browser.close().catch(() => {});
+    return;
+  }
+
+  if (cmd === 'stop') {
+    if (!(await alive())) { out('浏览器没有开着。'); return; }
+    const { chromium } = require('playwright-core');
+    const b = await chromium.connectOverCDP(CDP);
+    const s = await b.newBrowserCDPSession();
+    await s.send('Browser.close').catch(() => {});
+    out('已关闭浏览器；登录态保留在 profile。');
+    return;
+  }
+
+  const { browser, pages, page, idx } = await connect();
+  try {
+    switch (cmd) {
+      case 'open': {
+        const w = Number(arg(args, '--wait', 0));
+        if (!args[0]) fail('用法：open <网址> [--wait 秒]');
+        await page.goto(args[0], { waitUntil: 'domcontentloaded', timeout: 45000 });
+        await sleep(1500);
+        const s = await status(page);
+        out(s.gate && w ? await waitUser(page, w) : statusLine(s));
+        break;
+      }
+      case 'look': {
+        const find = arg(args, '--find', '');
+        out(statusLine(await status(page)));
+        out('可操作元素：\n' + (await look(page, find)));
+        break;
+      }
+      case 'fill': {
+        const [ref, ...rest] = args;
+        const el = await target(page, ref);
+        await el.fill(rest.join(' '));
+        out(`已填写 [${ref}]`);
+        break;
+      }
+      case 'select': {
+        const [ref, ...rest] = args;
+        const el = await target(page, ref);
+        await el.selectOption({ label: rest.join(' ') });
+        out(`已选择 [${ref}] ${rest.join(' ')}`);
+        break;
+      }
+      case 'click':
+      case 'clicktext': {
+        const w = Number(arg(args, '--wait', 0));
+        let el;
+        if (cmd === 'click') el = await target(page, args[0]);
+        else {
+          const text = args.join(' ');
+          const loc = page.getByText(text, { exact: true }).filter({ visible: true });
+          const n = await loc.count();
+          if (!n) fail(`页面上没有可见的「${text}」`);
+          el = loc.first();
+          if (n > 1) out(`有 ${n} 处「${text}」，点了第一处。`);
+        }
+        const before = new Set(page.context().pages());
+        await el.click();
+        // 验证弹层常在请求返回后才出现：最多再看 6 秒
+        for (let i = 0; i < 8; i++) {
+          await sleep(i ? 500 : 2000);
+          if ((await status(page)).gate) break;
+        }
+        const now = page.context().pages();
+        const fresh = now.find((p) => !before.has(p));
+        if (fresh) {
+          // 与 connect() 的标签页序号口径一致（去掉 devtools 页）
+          const list = now.filter((p) => !p.url().startsWith('devtools://'));
+          writeState({ tab: list.indexOf(fresh) });
+          await fresh.waitForLoadState('domcontentloaded').catch(() => {});
+          await sleep(1500);
+          out('点击后打开了新标签页，已切换过去。');
+          const s = await status(fresh);
+          out(s.gate && w ? await waitUser(fresh, w) : statusLine(s));
+        } else {
+          const s = await status(page);
+          out(s.gate && w ? await waitUser(page, w) : statusLine(s));
+        }
+        break;
+      }
+      case 'text': {
+        const max = Number(arg(args, '--max', 6000));
+        const from = arg(args, '--from', '');
+        out(statusLine(await status(page)));
+        out('——页面文本——\n' + (await pageText(page, max, from)));
+        break;
+      }
+      case 'wait': {
+        out(await waitUser(page, Number(arg(args, '--timeout', 110))));
+        break;
+      }
+      case 'save': {
+        const query = arg(args, '--query', '');
+        const from = arg(args, '--from', '');
+        const file = args[0];
+        if (!file) fail('用法：save <文件> [--query 查询条件] [--from 文字]');
+        const body = await pageText(page, 1e7, from);
+        const head = `来源网址：${page.url()}\n页面标题：${await page.title()}\n查询时间：${new Date().toLocaleString('zh-CN', { hour12: false })}\n查询条件：${query || '（未填）'}\n取得方式：浏览器协同查询，页面文本\n\n`;
+        fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+        fs.writeFileSync(file, head + body + '\n');
+        out(`已保存 ${file}（${body.length} 字）`);
+        break;
+      }
+      case 'shot': {
+        const file = args[0];
+        if (!file) fail('用法：shot <png 文件>');
+        fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+        await page.screenshot({ path: file });
+        out(`已截图 ${file}（只用于看页面状态；案号、日期、金额以 text 读出的文字为准）`);
+        break;
+      }
+      case 'tabs': {
+        out(pages.map((p, i) => `${i === idx ? '*' : ' '}${i} ${p.url()}`).join('\n'));
+        break;
+      }
+      case 'tab': {
+        const n = Number(args[0]);
+        if (!(n >= 0 && n < pages.length)) fail(`没有标签页 ${args[0]}；用 tabs 查看`);
+        writeState({ tab: n });
+        await pages[n].bringToFront();
+        out(statusLine(await status(pages[n])));
+        break;
+      }
+      default:
+        fail(`不认识的命令：${cmd}（help 查看用法）`);
+    }
+  } finally {
+    // 只断开连接，不关闭浏览器
+    await browser.close().catch(() => {});
+  }
+}
+
+main().catch((e) => fail('出错：' + e.message.split('\n')[0]));

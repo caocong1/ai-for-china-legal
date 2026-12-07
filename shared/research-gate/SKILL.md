@@ -80,11 +80,13 @@ description: 中国法研究闸门 — 所有法律文书生成前的强制检�
 > - **案例检索**：权威案例（指导性/参考案例）优先 `rmfyalk` 连接器（人民法院案例库，A 级，共道账号登录后检索）；普通裁判文书用 `wenshu` 连接器（裁判文书网，用户本人扫码会话，人速按需查询，非全量镜像）；court.gov.cn 指导/典型案例可直接 WebFetch。`yuandian`（元典智库，B 级商业库，按调用计点）仅作**最后选择**——`search_cases`（普通案例）、`search_authoritative_cases`（指导/公报/典型案例）、`semantic_search_cases`（语义检索）、`get_case_detail`（按案号查详情）；赠送积分已于 2026-09 到期、不再续费，连接器冷藏，默认跳过（元典官方 MCP 分类端点见 `references/authoritative-sources.md` 6.2，未在本仓实测）。
 > - **引用核验**：法规引用先用 `law-database` 的 `verify_citations`（存在性/时效性/条文核验，免费）。已接北大法宝的，可再用 `verify_law_citations`（法条与司法解释引用校验）、`recognize_case_numbers`（案号识别与溯源）、`diff_law_article_versions`（同一条两个版本的逐字差异）做第二道检查；工具名按 `@pkulaw/mcp-cli` 0.4.0，旧服务名与旧工具名 2027-02-03 起失效（`references/authoritative-sources.md` 7.1，未在本仓实测）；结论仍回官方原文确认，查询文本按客户材料外传处理。元典 `verify_legal_citations` 为 VIP 专属（非 VIP 账号返回 403），连接器已冷藏。
 >
-> **元典 API Key**：连接器已冷藏，默认不调用，也不主动向用户索要 Key；用户主动提供有效 Key 并要求使用时，才以 `apiKey` 参数调用。案例检索走 `rmfyalk`（本人登录）、`wenshu`（本人会话）、court.gov.cn 指导 / 典型案例与 WebSearch；目前没有现成工具能自动核验案号，案号与要旨须在人民法院案例库或裁判文书网原页面核对，核不到的标 `待律师复核`。
+> **元典 API Key**：连接器已冷藏，默认不调用，也不主动向用户索要 Key；用户主动提供有效 Key 并要求使用时，才以 `apiKey` 参数调用。案例检索走 `rmfyalk`（本人登录）、`wenshu`（本人会话）、浏览器协同查询（`references/browser-assisted-lookup.md`）、court.gov.cn 指导 / 典型案例与 WebSearch；目前没有现成工具能自动核验案号，案号与要旨须在人民法院案例库或裁判文书网原页面核对，核不到的标 `待律师复核`。
 
 ### 第五步：动态网页处理
 
 对于微信公众号、裁判文书网、人民法院案例库等需要 JS 渲染或登录态的页面，使用 `references/authoritative-sources.md` 中的 fallback 链。
+
+官方查询站要登录、验证码或对脚本设门槛（裁判文书网、人民法院案例库、执行信息公开网、企业信用公示系统、信用中国等），连接器又不可用时，按 `references/browser-assisted-lookup.md` 在用户的浏览器里协同查询：登录和验证由用户完成，填写、检索、读取、落盘和汇总由你完成；不绕过任何验证。浏览器用仓库自带的 `scripts/browser_assist.mjs`（不依赖平台插件）；本机没有浏览器的，列查询单交律师手动查。
 
 ### 第六步：输出研究底稿
 
@@ -134,5 +136,7 @@ description: 中国法研究闸门 — 所有法律文书生成前的强制检�
 - `references/quality-gates.md` — 研究质量闸门
 - `references/search-playbooks.md` — 专项搜索策略（保函、管辖、主体资格、信用修复、用工合规、股权尽调、存量土地变性与合作开发、征收安置析产、安全生产事故行政处罚、上市（含已退市）公司财务造假涉刑、律所服务报价、律所 / 企业选用 AI 工具（厂商评估）等）
 - `scripts/quote_check.py` — 成稿引文与落盘官方原文的逐字比对
+- `scripts/browser_assist.mjs` — 浏览器协同查询的命令行（本机 Chrome，各 agent 通用；用法见 `references/browser-assisted-lookup.md` 第 1 节）
 - `../references/guarantee-bond-playbook.md`、`../references/subject-qualification-traps.md` — 保函、担保与特殊主体资格事项的专项清单
 - `references/authoritative-sources.md` — 实测可访问的权威来源 URL 及抓取方式
+- `references/browser-assisted-lookup.md` — 需登录或验证码的官方查询站：用户过验证、你填写检索并读取汇总

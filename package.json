@@ -1,6 +1,6 @@
 {
   "name": "ai-for-china-legal",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "AI Legal Assistant Framework for China-based lawyers — 13 plugins, MCP connectors, managed agents",
   "private": true,
   "type": "module",
@@ -17,6 +17,7 @@
     "connector:rmfyalk": "node connectors/rmfyalk/index.js",
     "connector:rmfyalk:login": "node connectors/rmfyalk/login.js",
     "connector:health:rmfyalk": "node connectors/rmfyalk/health-check.js",
+    "browser:assist": "node shared/research-gate/scripts/browser_assist.mjs",
     "agent": "node run-agent.js",
     "agent:dry-run": "node run-agent.js --dry-run",
     "setup:skills": "bash scripts/setup-skills.sh",
