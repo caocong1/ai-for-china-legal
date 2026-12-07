@@ -43,3 +43,6 @@ coverage/
 # Design shots (bulk captures, see .design/)
 .design/shots/
 __pycache__/
+
+# Local working notes and scratchpads (kept on the maintainer's machine)
+.workflow/
