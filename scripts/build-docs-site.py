@@ -584,7 +584,7 @@ def render_home(plugins):
     flow_steps = []
     flow_def = [
         ('ai-for-china-legal-workflow', '自动接管法律事项', '律师发来任务或文件，AI 按内容判断进入法律工作流，不需要说口令；默认按资深大陆律师的工作产物标准办，但不代替签字律师。'),
-        ('legal-document-intake', '开工前先问清', '读完全部材料，列出会改变成果的问题，分成必须确认、建议确认、可按默认、材料请求四档；在回复里写明开工前确认结论，然后直接提问，或生成问卷文档发给律师。'),
+        ('legal-document-intake', '开工前先问清', '读完材料，列出会影响成果的问题，在回复中说明还要确认什么。可以直接提问，也可以把问卷交给律师。问卷默认用临时网页链接，按需提供 Word 文档。'),
         ('research-gate', '先检索、后结论', '每个法律问题都同时找支持依据、反向依据和程序上的陷阱；来源分五级，法条逐字核对官方文本，核对不了的标「待律师复核」。'),
         (None, '进入专项流程', '按要交付的文书进入具体领域的流程（合同审查、答辩状、尽调、备案……）。每个流程的步骤、规则和内置判断见各 skill 页。'),
         (None, '交付前检查与复核说明', '不覆盖原件；修订可以逐条接受或拒绝；版式逐页检查后交付。高风险事项写明是否由另一个 AI 模型独立复核。'),
@@ -643,7 +643,7 @@ def render_home(plugins):
 <dt>护栏 / 升级 / 强制升级</dt><dd>护栏是 skill 里不能绕过的硬性规则（实践配置里的「共享护栏」一章对本领域所有流程生效）。升级是停下来交给指定的人决定，通常是执业律师或合伙人；实践配置里的「升级矩阵」规定什么情况交给谁。强制升级是不能经配置关闭的情形，如涉嫌犯罪、人身安全风险。</dd>
 <dt>风险等级 <span class="nw">[红]</span> <span class="nw">[橙]</span> <span class="nw">[黄]</span> <span class="nw">[绿]</span></dt><dd>关键、高、中等、低四级；各领域的具体口径写在本领域的实践配置里。</dd>
 <dt>开工前确认结论</dt><dd>开工前写在回复里的一段说明：直接开工、先问再写还是暂停等答复，理由是什么；四档问题各几个、怎么问；按什么执行强度办；哪些事项暂缓确认。</dd>
-<dt>文字版待确认问题清单 / 问卷文档</dt><dd>开工前提问的两种书面形式：前者是按编号列出、可以直接粘到微信的清单；后者是 Word 文件，由操作员转给承办律师填写。</dd>
+<dt>开工前确认与问卷</dt><dd>直接提问时可按题号答复。采用问卷时，操作员把临时网页链接或 Word 文件转给承办律师。链接可用后应先在回复里交付，不能只留在工具提示里。</dd>
 <dt>必须确认 / 建议确认 / 可按默认 / 材料请求</dt><dd>开工前确认给问题分的四档。只有「必须确认」的问题没有答复时，受影响的部分才暂停起草。</dd>
 <dt>执行强度：常规 / 加强 / 最高</dt><dd>按事项风险定的办理方式：常规由 AI 自查；加强由另一个 AI 模型独立复核；最高把材料提取、检索、起草、复核分开做，最后由律师人工审核。</dd>
 <dt>复核情况说明</dt><dd>按加强或最高强度办理的事项，交付时写明：是否由另一个 AI 模型独立复核、还有几处分歧未解决、没做的原因；复核意见本身写在《成稿说明》里。</dd>
@@ -654,7 +654,7 @@ def render_home(plugins):
 </dl>
 </section>
 <section class="sec" id="feedback"><h2><span class="n">05</span>怎么提意见</h2>
-<p class="measure">对任何一条规则：复制页面上的引用，写上「同意 / 反对 / 应改为」和依据，发给操作员或在 GitHub 提 issue。意见会按<a href="shared/feedback-refinement/index.html">律师反馈精炼</a>流程转成有边界的 skill 修改。格式与示例见<a href="feedback/index.html">怎么提意见</a>。</p>
+<p class="measure">把希望保留或改进的地方告诉操作员。有定稿时请说明从哪一版改起。维护者按<a href="shared/feedback-refinement/index.html">律师反馈精炼</a>流程核对证据，再决定哪些做法值得沿用。格式与示例见<a href="feedback/index.html">怎么提意见</a>。</p>
 </section>'''
     return shell(title='首页', body=body, depth=0, description=f'给律师看的 {SITE_NAME} skill 说明：每个 skill 能做什么、怎么做到、步骤和内置判断。', current='home')
 
@@ -662,7 +662,7 @@ def render_home(plugins):
 def render_feedback(plugins, depth=1):
     r = rel(depth)
     example = '【商事合同／合同审查 · 第1步 风险识别 · 核对 1.2】风险等级把「超出备选范围」定为高风险……\n\n反对。我所实践中……应改为……\n依据：《民法典》第585条第2款；（2023）京03民终××××号。'
-    body = f'''<header class="lead"><h1>怎么提意见</h1><p class="tagline">意见要能对回 skill 里的某一条规则，才能变成修改。页面上的每条「核对」和「审阅」都带编号，复制就是现成的引用。</p></header>
+    body = f'''<header class="lead"><h1>怎么提意见</h1><p class="tagline">直接告诉操作员，哪一处有用、哪一处需要改。看到了对应规则，也可以把页面上的编号一起发来。</p></header>
 <section class="sec" id="what"><h2><span class="n">01</span>提什么</h2>
 <ul class="measure">
 <li><b>内置假设不对或不全</b>：某个阈值、分级、清单、默认立场与贵所实践不符。</li>
@@ -673,18 +673,17 @@ def render_feedback(plugins, depth=1):
 <li><b>说明与实际表现不一致</b>：本站是摘要；skill 实际交出的成果与这里写的不一样，请一并指出。</li>
 </ul></section>
 <section class="sec" id="how"><h2><span class="n">02</span>怎么写</h2>
-<p class="measure">三行即可：引用、结论、依据。引用从页面复制；结论写「同意 / 反对 / 应改为……」；依据写法条、案号或实务经验。</p>
+<p class="measure">针对工作成果，可以说「保留风险提示，背景压缩到一段」。律师返回定稿时，请指出从哪一稿改起、是否收到新材料。针对具体规则，可以引用本页编号，写明意见和依据。</p>
 <pre class="measure">{esc(example)}</pre>
-<p class="measure small">一次可以发多条；不同 skill 的意见请分开，每条带自己的引用。不要把客户材料或案情原文写进意见。</p>
+<p class="measure small">可一次发多条。不要把客户材料、身份信息或案情原文写进公开意见。</p>
 </section>
 <section class="sec" id="where"><h2><span class="n">03</span>发到哪里</h2>
 <ul class="measure">
 <li><b>微信发给操作员</b>：最常用。操作员按<a href="{r}shared/feedback-refinement/index.html">律师反馈精炼</a>流程处理。</li>
-<li><b>GitHub</b>：每个 skill 页末尾有「在 GitHub 提 issue」按钮，会自动带上页面地址（需要 GitHub 账号）：<a href="{REPO}/issues">项目的意见列表</a>。</li>
-<li><b>墨律桌面端</b>：对单次成果点 👍/👎 并留言，会随同步服务汇总。</li>
+<li><b>公开规则建议</b>可通过 <a href="{REPO}/issues">GitHub 项目意见列表</a> 提交。只写通用规则和虚构例子。涉及具体事项的意见通过获准的内部渠道交给操作员。</li>
 </ul></section>
 <section class="sec" id="then"><h2><span class="n">04</span>之后会发生什么</h2>
-<p class="measure">意见按 skill 归类，找到对应的规则，每次只做 1–3 处小范围的替换或追加，每处写明对应哪条意见；不删研究闸门的强制步骤，不编造法条，拿不准的新规则标「待律师复核」。改完至少对照一个真实场景核对，再发布新版本，律师端下次启动时自动更新。来自真实任务的经验脱敏后进入案例库。</p>
+<p class="measure">操作员先区分律师评价、材料变化、定稿改动和流程记录，再把可复用的经验脱敏入库。没有明确评价的成果保持待审。拟调整通用规则时，维护者会对照修改前后的表现，另用一件独立事项复查。提交意见不会自动发布新版本。</p>
 </section>'''
     return shell(title='怎么提意见', body=body, depth=depth, description=f'如何对 {SITE_NAME} 的 skill 规则提意见', current='feedback', crumbs=[('首页', r + 'index.html'), ('怎么提意见', None)])
 
