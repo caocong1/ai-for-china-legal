@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Intake audit of a Claude Code session transcript (feedback-refinement SKILL.md section 0).
+"""Intake audit of a Claude Code transcript or Codex rollout (feedback-refinement SKILL.md section 0).
 
 Usage: intake_audit.py <session.jsonl> [...]
 
@@ -8,9 +8,10 @@ and yes/no answers only, never message content or file paths:
 
   1. first visible [INTAKE_DECISION] in an assistant text block, against the first research
      call (WebSearch, WebFetch, Agent, Task or any mcp__ tool); thinking does not count;
-  2. whether INTAKE_DECISION.md was written (Write/Edit, or a Bash command naming it), and when;
+  2. whether a write to INTAKE_DECISION.md was requested, and when; file reads do not count;
   3. questionnaire links, one line each: the tool result showing HTTP_STATUS=200 (or "<url> 200"
-     from status), the first assistant text block containing that link, the delay, and the tool
+     from status), any successful notice emitted by the questionnaire hook, the first
+     assistant text block containing that link, the delay, and the tool
      calls, visible texts and operator prompts (typed or queued while the model works) in
      between; "handover in thinking only" counts thinking blocks that mention the questionnaire
      or link while the link was not yet in any text, with no text carrying the link before the
@@ -26,12 +27,16 @@ and yes/no answers only, never message content or file paths:
      with a text block before the next tool call, with a thinking block only, or with neither;
      and the totals of text blocks and thinking blocks with text.
 
-Times are UTC as recorded in the transcript. Python standard library only.
+Codex: only assistant output_text in response_item messages counts as visible. Times are
+reported as recorded. Comparisons use file and block order, even if timestamps match.
+Unrecognized inputs or files without assistant/tool evidence print 证据不足 and exit 1.
+Python standard library only.
 """
 import json
 import re
+import shlex
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 ROUTER = 'ai-for-china-legal-workflow'
 RESEARCH = ('WebSearch', 'WebFetch', 'Agent', 'Task')
@@ -44,12 +49,31 @@ BUILD_RE = re.compile(r'\.(docx|pdf)\b')
 BUILD_TOOLS = re.compile(r'pandoc\b.*\s-o\s|officecli\s+(create|add|set|batch)|--convert-to|\.save\(|reportlab|weasyprint')
 
 
+class _Stamp(str):
+    """Keep the existing string and JSON interface, plus the position of this block."""
+
+    def __new__(cls, value, position):
+        stamp = super().__new__(cls, value if when(value) else 'unknown')
+        stamp.position = position
+        return stamp
+
+
 def when(ts):
-    return datetime.strptime(ts[:19], '%Y-%m-%dT%H:%M:%S') if ts else None
+    if not isinstance(ts, str) or not re.fullmatch(
+            r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?', ts):
+        return None
+    try:
+        dt = datetime.fromisoformat(ts.replace('Z', '+00:00'))
+        return dt.astimezone(timezone.utc).replace(tzinfo=None) if dt.tzinfo else dt
+    except (ValueError, OverflowError):
+        return None
 
 
 def gap(a, b):
-    s = int((when(b) - when(a)).total_seconds())
+    start, end = when(a), when(b)
+    if not start or not end:
+        return 'n/a'
+    s = int((end - start).total_seconds())
     return '%s%dm%02ds' % ('-' if s < 0 else '', abs(s) // 60, abs(s) % 60)
 
 
@@ -85,14 +109,57 @@ def is_research(name, inp=None):
     # A Bash call that drives the corpus flk client counts as research too (LWC-2026-0025).
     if name == 'Bash' and re.search(r'flk|law-database|get_article_detail', str((inp or {}).get('command', ''))):
         return True
-    return name in RESEARCH or name.startswith('mcp__')
+    return name in RESEARCH or name in ('web_search_call', 'web_search', 'spawn_agent') or name.startswith('mcp__')
+
+
+def _intake_path(value):
+    return isinstance(value, str) and value.replace('\\', '/').rsplit('/', 1)[-1] == 'INTAKE_DECISION.md'
+
+
+def _shell_writes(command):
+    """Recognize common targets without executing the shell or scanning quoted text as commands."""
+    if not isinstance(command, str) or 'INTAKE_DECISION.md' not in command:
+        return False
+    heredocs = []
+    for line in command.splitlines():
+        if heredocs:
+            if line.lstrip('\t') == heredocs[0]:
+                heredocs.pop(0)
+            continue
+        lexer = shlex.shlex(line, posix=True, punctuation_chars='<>|;&')
+        lexer.whitespace_split = True
+        try:
+            tokens = list(lexer)
+        except ValueError:
+            continue
+        args = []
+        for i, token in enumerate(tokens + [';']):
+            if token in ('<<', '<<-') and i + 1 < len(tokens):
+                heredocs.append(tokens[i + 1].lstrip('-'))
+            if token in ('>', '>>', '>|', '&>', '&>>') and i + 1 < len(tokens) and _intake_path(tokens[i + 1]):
+                return True
+            if token in (';', '|', '||', '&&', '&'):
+                if args:
+                    name = args[0].rsplit('/', 1)[-1]
+                    if name == 'tee' and any(_intake_path(a) for a in args[1:]):
+                        return True
+                    if name in ('cp', 'mv', 'install') and _intake_path(args[-1]):
+                        return True
+                args = []
+            else:
+                args.append(token)
+    return False
 
 
 def writes_intake_file(name, inp):
-    if name in ('Write', 'Edit'):
-        return str(inp.get('file_path', '')).endswith('INTAKE_DECISION.md')
+    if name in ('Write', 'Edit', 'write_file', 'edit_file'):
+        return _intake_path(inp.get('file_path') or inp.get('path'))
+    if name == 'apply_patch':
+        patch = str(inp.get('patch') or inp.get('input') or '')
+        return any(_intake_path(target.strip()) for target in
+                   re.findall(r'^\*\*\* (?:Add File|Update File|Move to): (.+)$', patch, re.M))
     if name == 'Bash':
-        return 'INTAKE_DECISION.md' in str(inp.get('command', ''))
+        return _shell_writes(inp.get('command'))
     return False
 
 
@@ -113,23 +180,82 @@ def reads_router(name, inp):
     return False
 
 
+def _codex_events(ts, payload):
+    """Map response_item only. event_msg duplicates, reasoning and summaries are not visible."""
+    kind = payload.get('type')
+    if kind == 'message':
+        if payload.get('channel') == 'analysis' or payload.get('phase') == 'analysis':
+            return
+        content = payload.get('content')
+        for part in content if isinstance(content, list) else []:
+            if not isinstance(part, dict) or not isinstance(part.get('text'), str):
+                continue
+            if payload.get('role') == 'assistant' and part.get('type') == 'output_text':
+                yield ts, 'text', part['text']
+            elif payload.get('role') == 'user' and part.get('type') == 'input_text':
+                yield ts, 'prompt', None
+    elif kind == 'web_search_call':
+        yield ts, 'tool', (kind, {})
+    elif kind in ('function_call_output', 'custom_tool_call_output'):
+        yield ts, 'result', result_text({'content': payload.get('output')})
+    elif kind in ('function_call', 'custom_tool_call'):
+        name = payload.get('name')
+        if not isinstance(name, str) or not name:
+            return
+        name = name.removeprefix('functions.')
+        raw = payload.get('arguments', payload.get('input', {}))
+        if isinstance(raw, str):
+            try:
+                raw = json.loads(raw)
+            except ValueError:
+                raw = {'patch': raw} if name == 'apply_patch' else {}
+        args = raw if isinstance(raw, dict) else {}
+        if name in ('exec_command', 'shell_command', 'shell'):
+            cmd = args.get('cmd', args.get('command', ''))
+            if isinstance(cmd, list) and all(isinstance(arg, str) for arg in cmd):
+                cmd = cmd[-1] if len(cmd) >= 3 and cmd[-2] in ('-lc', '-c') else shlex.join(cmd)
+            name, args = 'Bash', {'command': cmd}
+        yield ts, 'tool', (name, args)
+
+
 def events(path):
     """Yield (ts, kind, data) for the main thread, in file order."""
-    for line in open(path, encoding='utf-8'):
+    with open(path, encoding='utf-8-sig') as lines:
+        yield from _events(lines)
+
+
+def _events(lines):
+    for line in lines:
         try:
             o = json.loads(line)
         except ValueError:
             continue
-        if o.get('isSidechain'):
+        if not isinstance(o, dict) or o.get('isSidechain') or o.get('isMeta') or o.get('isCompactSummary'):
             continue
         ts, t = o.get('timestamp') or '', o.get('type')
+        if t == 'response_item' and isinstance(o.get('payload'), dict):
+            yield from _codex_events(ts, o['payload'])
+            continue
         if t == 'system' and o.get('subtype') == 'compact_boundary':
             yield ts, 'compact', None
             continue
         if t == 'attachment':
-            a = o.get('attachment') or {}
-            if a.get('type') == 'invoked_skills':
-                yield ts, 'reattach', [s.get('name') for s in a.get('skills') or [] if isinstance(s, dict)]
+            a = o.get('attachment')
+            if not isinstance(a, dict):
+                continue
+            if a.get('type') == 'hook_success' and a.get('hookEvent') == 'PostToolUse' and a.get('exitCode') == 0:
+                try:
+                    output = json.loads(a.get('stdout', ''))
+                except (ValueError, TypeError):
+                    continue
+                notice = output.get('systemMessage') if isinstance(output, dict) else None
+                if isinstance(notice, str) and notice.startswith('问卷已生成，链接可以访问'):
+                    for link in URL_RE.findall(notice):
+                        yield ts, 'notice', link
+            elif a.get('type') == 'invoked_skills':
+                skills = a.get('skills')
+                if isinstance(skills, list):
+                    yield ts, 'reattach', [s.get('name') for s in skills if isinstance(s, dict)]
             elif a.get('type') == 'silent_turn_reminder':
                 yield ts, 'remind', None
             elif a.get('type') == 'queued_command' and a.get('commandMode') == 'prompt':
@@ -140,8 +266,6 @@ def events(path):
             continue
         content = m.get('content')
         if t == 'user':
-            if o.get('isCompactSummary') or o.get('isMeta'):
-                continue
             if isinstance(content, str):
                 if not content.startswith('<'):
                     yield ts, 'prompt', None
@@ -159,11 +283,12 @@ def events(path):
         for c in content:
             if not isinstance(c, dict):
                 continue
-            if c.get('type') == 'tool_use':
-                yield ts, 'tool', (c.get('name', ''), c.get('input') or {})
-            elif c.get('type') == 'text':
-                yield ts, 'text', c.get('text') or ''
-            elif c.get('type') == 'thinking' and c.get('thinking'):
+            if c.get('type') == 'tool_use' and isinstance(c.get('name'), str) and c['name']:
+                args = c.get('input')
+                yield ts, 'tool', (c['name'], args if isinstance(args, dict) else {})
+            elif c.get('type') == 'text' and isinstance(c.get('text'), str):
+                yield ts, 'text', c['text']
+            elif c.get('type') == 'thinking' and isinstance(c.get('thinking'), str) and c['thinking']:
                 yield ts, 'think', c.get('thinking')
 
 
@@ -187,7 +312,11 @@ def audit(path):
         if reminder is not None:
             reminders[reminder or 'none'] += 1
 
-    for ts, kind, data in events(path):
+    evidence = False
+    for position, (ts, kind, data) in enumerate(events(path)):
+        ts = _Stamp(ts, position)
+        if kind == 'tool' or (kind == 'text' and data.strip()):
+            evidence = True
         if kind == 'compact':
             compactions.append({'ts': ts, 'skills': [], 'router': None, 'after': False})
         elif kind == 'reattach' and compactions:
@@ -227,9 +356,12 @@ def audit(path):
                         if k['closed'] is None:
                             k['closed'] = ts
                 elif u not in links:
-                    links[u] = {'ok': ts, 'text': None, 'closed': None, 'tools': 0, 'texts': 0,
+                    links[u] = {'ok': ts, 'notice': None, 'text': None, 'closed': None, 'tools': 0, 'texts': 0,
                                 'prompts': 0, 'thinking_only': []}
                     mark('ok', ts)
+        elif kind == 'notice':
+            if data in links and not links[data]['closed'] and not links[data]['notice']:
+                links[data]['notice'] = ts
         elif kind == 'prompt':
             for u in undelivered():
                 links[u]['prompts'] += 1
@@ -258,6 +390,8 @@ def audit(path):
                     links[u]['texts'] += 1
             window = [(t_ts, [u for u in urls if links[u]['text'] is None]) for t_ts, urls in window]
     close_reminder()
+    if not evidence:
+        first['insufficient_evidence'] = True
     return first, links, compactions, last_text, reminders, blocks
 
 
@@ -267,28 +401,39 @@ def yes(v):
 
 def before(a, b):
     """'yes' if event a happened and b did not happen or came later."""
-    return yes(a and (not b or when(a) <= when(b)))
+    if not a or not b:
+        return yes(a)
+    if isinstance(a, _Stamp) and isinstance(b, _Stamp):
+        return yes(a.position <= b.position)
+    left, right = when(a), when(b)
+    return yes(left <= right) if left and right else 'n/a'
 
 
 def report(path):
-    first, links, compactions, last_text, reminders, blocks = audit(path)
+    try:
+        first, links, compactions, last_text, reminders, blocks = audit(path)
+    except (OSError, UnicodeError, RecursionError):
+        print('证据不足：无法读取会话转录。')
+        return False
+    if first.get('insufficient_evidence'):
+        print('证据不足：未识别到 Claude Code 或 Codex 主线程的回复或工具调用。')
+        return False
     f = first.get
-    print('session %s' % path.rsplit('/', 1)[-1].split('.')[0][:8])
     print('1 INTAKE_DECISION visible: %s  first_research: %s (%s)  visible_before_research: %s'
           % (f('intake_block', 'never'), f('research', 'none'),
              ','.join(k.split(':')[1] for k in first if k.startswith('research_tool:')) or '-',
-             before(f('intake_block'), f('research'))))
-    print('2 INTAKE_DECISION.md written: %s  written_before_research: %s'
-          % (f('intake_file', 'never'), before(f('intake_file'), f('research'))))
+             before(f('intake_block'), f('research')) if f('research') else 'n/a'))
+    print('2 INTAKE_DECISION.md write requested: %s  written_before_research: %s'
+          % (f('intake_file', 'never'), before(f('intake_file'), f('research')) if f('research') else 'n/a'))
     if not links:
         print('3 link HTTP_STATUS=200: never')
     for i, k in enumerate(links.values(), 1):
         delay = gap(k['ok'], k['text']) if k['text'] else 'n/a'
         think = k['thinking_only']
         print('3 link %d HTTP_STATUS=200: %s  first_visible_link: %s  delay: %s  between: %d tool calls,'
-              ' %d visible texts, %d operator prompts  handover_in_thinking_only: %d%s  closed: %s'
+              ' %d visible texts, %d operator prompts  handover_in_thinking_only: %d%s  closed: %s  hook_notice: %s'
               % (i, k['ok'], k['text'] or 'never', delay, k['tools'], k['texts'], k['prompts'],
-                 len(think), (' (first %s)' % think[0]) if think else '', k['closed'] or 'no'))
+                 len(think), (' (first %s)' % think[0]) if think else '', k['closed'] or 'no', k['notice'] or 'none'))
     print('4 REVIEW_STATUS visible: %s  last_docx_pdf_build: %s  last_visible_text: %s'
           '  before_last_build: %s  before_last_text: %s'
           % (f('review', 'never'), f('last_build', 'none'), last_text or 'none',
@@ -296,22 +441,30 @@ def report(path):
     if not compactions:
         print('5 compactions: 0')
     for i, c in enumerate(compactions, 1):
+        known = (ROUTER, 'legal-document-intake', 'research-gate', 'feedback-refinement')
+        names = [s if s in known else 'other' for s in c['skills'] if s]
         print('5 compaction %d: %s  reattached: %s  router_after: %s  activity_after: %s'
-              % (i, c['ts'], ','.join(s for s in c['skills'] if s) or '-', c['router'] or 'no', yes(c['after'])))
+              % (i, c['ts'], ','.join(names) or '-', c['router'] or 'no', yes(c['after'])))
     print('6 silent-turn reminders: %d  answered_in_text: %d  thinking_only: %d  neither: %d'
           '  (text blocks: %d, thinking blocks with text: %d)'
           % (sum(reminders.values()), reminders['text'], reminders['think'], reminders['none'],
              blocks['text'], blocks['think']))
+    return True
 
 
 def main(argv):
     if len(argv) < 2 or argv[1] in ('-h', '--help'):
         print(__doc__.strip())
         sys.exit(0 if len(argv) == 2 else 2)
+    ok = True
     for i, path in enumerate(argv[1:]):
         if i:
             print()
-        report(path)
+        print('session %d' % (i + 1))
+        if not report(path):
+            ok = False
+    if not ok:
+        sys.exit(1)
 
 
 if __name__ == '__main__':

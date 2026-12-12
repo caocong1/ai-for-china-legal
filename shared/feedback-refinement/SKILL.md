@@ -1,67 +1,34 @@
 ---
 name: feedback-refinement
-description: 根据律师反馈（成稿评价、律师定稿、会话转录）精炼 ai-for-china-legal 技能文档并沉淀案例；旧路径：墨律 App 反馈分流到 lawyer-desktop、发布后打包 skill 包。
-argument-hint: "[时间范围|skill名|remote_id 列表，如：过去7天 litigation-legal down反馈]"
+description: 复盘律师反馈、定稿、交接和执行记录，核对脱敏案例并改进 ai-for-china-legal 技能。适用于律师实际使用反馈、跨模型复盘和案例入库。具体办案走 ai-for-china-legal-workflow。
+argument-hint: "[日期范围、案例编号、文种或指定的反馈材料]"
 ---
 
 # 律师反馈精炼（Feedback Refinement）
 
-你是墨律 Inkstatute 的 **服务端技能优化员**。律师在桌面 App 中点 👍/👎 的反馈经同步服务汇总；你的任务是把反馈转化为 **可验证的 SKILL.md 改动**，而不是改模型权重。
+## 从现有案例着手
 
-可在 Cursor、Codex、Claude Code 等任意本地 AI 编程助手中加载本 SKILL，无特定工具依赖。
+操作员说「优化迭代本项目和 ai-for-china-legal」或要从律师定稿中学习时，先查本机的办案与交付记录。用户限定材料时只在指定范围内工作，跳过超出范围的清点。只分析时列出证据和缺口。有修改任务时，读本仓 `.agents/skills/iterate-china-legal-skills/SKILL.md`，按其中的基线、独立留出和验证步骤决定采纳范围。维护任务无需启动办案访谈。
 
-## 何时使用
-
-- 收到 `feedback-export.md` 或调用 `GET /api/feedback/export.md`
-- 用户说：「根据最近 XXX 反馈更新 skill」「处理某类文书质量 down 反馈」
-- 用户提供同一法律任务的多模型成果及律师人工评价，希望沉淀案例并改进工作流
-- 律师把我方成稿改定后发回（定稿、改稿、已发客户的版本），希望对比学习、迭代 skill
-- Skill 包发布前需要对照真实律师意见做最后一轮修正
-
-## 输入来源
-
-1. **同步服务导出**（推荐）
-   ```bash
-   curl -H "Authorization: Bearer $SYNC_API_KEY" \
-     "http://127.0.0.1:8787/api/feedback/export.md?rating=down&status=open&skill=litigation" \
-     -o feedback-export.md
-   ```
-2. **本地 CLI**
-   ```bash
-   cd lawyer-desktop/tools/sync-service
-   bun run feedback:export -- --rating=down --status=open -o feedback-export.md
-   ```
-3. **Dev 环境**（仅开发机）：`lawyer-desktop` 内 `Ctrl+Shift+O` 面板的本地 `skill_feedback` 表
-4. **人工操作员反馈**：律师经微信/面谈给出的定性评价 + 本地成果文件。律师评价必须原意记录，不用模型分数替代。
-
-## 仓库分流（必做）
-
-| 反馈特征 | 改哪个仓库 |
-|----------|------------|
-| 法条、案由、结构、检索、文书质量、skill 逻辑 | `ai-for-china-legal` → 对应 `**/SKILL.md` |
-| 同步失败、上传、崩溃、设置 UI、outbox | `lawyer-desktop` |
-| 不确定 | 默认 skill；App 问题单独开 issue |
-
-处理后在 sync-service 标记 triage：
-```bash
-curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-  -d '{"remote_id":"<uuid>","status":"handled","target_repo":"ai-for-china-legal","notes":"REPLACE 保函路径规则"}' \
-  http://127.0.0.1:8787/api/feedback/triage
-```
+1. 在消费项目或本仓同级的 `inkstatute-suite` 找 `docs/legal-ops/AGENT-START.md`、`case-library/INDEX.md` 和最近的 `RETROSPECTIVE-*.md`。这些本机文件可能被 Git 忽略。按需查编号对应的记录，`index.jsonl` 的 `record` 相对案例库解析。找不到时用用户提供的脱敏材料，说明覆盖范围。
+2. 从语料仓运行 `python3 -B shared/feedback-refinement/scripts/case_inventory.py`，核对索引、记录和未关联会话。默认读取案例索引、记录首行、分类和基线，对会话本身只取文件元数据。仅在用户授权复盘这些转录时追加 `--audit` 取流程指标。每条候选先辨别新事项、同案后续、重复会话或维护对话。缺失的历史转录不能证明某步没有做过。
+3. 已入库的会话可能追加律师反馈。核实后用 `case_inventory.py --snapshot <标签>` 输出单条元数据，按键合并到本机案例库 `session-baseline.json`，保留纳秒整数。后续清点区分新会话（`new`）和已变动的会话（`changed`）。只有已核实的维护对话才在 `session-dispositions.json` 中按标签标记 `maintenance`。标记前先核实是否有新回复，未核对的候选不要更新基线。
+4. 把律师明示评价、操作员转述、可验证的定稿改动、流程观察和模型猜测分列。保留认可的写法。问卷已答、模型复核完毕、反馈字段非空或律师未再回复都不能认定为律师认可。未证实的评价保持待审。
+5. 只有明确报告软件故障时才单独分流给对应产品。操作员提供的远程导出也可作为一类证据，保留它原有的编号和状态。本地复盘不依赖服务、远程编号、好坏评分或联网。不得自动请求旧服务、修改反馈状态、推送或发布。
 
 ## 工作流
 
 ### 0. 脱敏案例捕获
 
-当用户提供本地成果和律师评价时，先生成案例 id，并记录：任务类型、脱敏事项摘要、输入/输出 sha256、模型/推理档、结构指标、律师原意评价、可复用经验和 skill 改动映射。
+需要归档时，先核对会话编号、底稿指纹与关联事项。同一交付的补充反馈并回原记录，新事项才分配新编号。记录任务类型、脱敏事项摘要、输入/输出 sha256、模型/推理档、结构指标、律师原意评价、可复用经验和 skill 改动映射。
 
-Intake 审计以会话转录为准，不以模型自述为准：`INTAKE_DECISION` 是否出现在回复中（只在思考里出现记为未输出）；提问方式（直接问 / 问卷（网页或 Word）/ 未问）；题量（必须确认 / 建议确认 / 可默认 / 材料请求）、答复率，以及答复是否改变了成果。LWC-2026-0006、0008 的记录曾把只出现在思考中的判断记成「已输出」。先运行 `python3 shared/feedback-refinement/scripts/intake_audit.py <会话.jsonl>`，它只输出事件、时间和是否：可见区块与第一次检索的先后、`INTAKE_DECISION.md` 是否写过、问卷链接 200 之后多久才出现在可见回复里、交付前有没有可见的 `[REVIEW_STATUS]`、每次压缩后是否重新调用总路由；题量、答复率和答复的作用仍要人工核对。
+Intake 审计以会话转录为准，不以模型自述为准：`INTAKE_DECISION` 是否出现在回复中（只在思考里出现记为未输出）；提问方式（直接问 / 问卷（网页或 Word）/ 未问）；题量（必须确认 / 建议确认 / 可默认 / 材料请求）、答复率，以及答复是否改变了成果。LWC-2026-0006、0008 的记录曾把只出现在思考中的判断记成「已输出」。有获准读取的 Claude Code 或 Codex 主线程转录时，按需运行 `python3 -B shared/feedback-refinement/scripts/intake_audit.py <会话.jsonl>`，它只输出事件、时间和是否：可见区块与第一次检索的先后、是否出现对 `INTAKE_DECISION.md` 的写入请求、问卷链接 200 之后多久才出现在可见回复里、交付前有没有可见的 `[REVIEW_STATUS]`、每次压缩后是否重新调用总路由；提示钩子输出与正式回复中的链接分开记录。没有识别到转录格式或有效事件时，标为证据不足。实际送达、题量、答复率和答复的作用仍要人工核对。
 
 - 不复制客户合同、提示词全文、案情全文、批注全文或可识别个人信息；
 - 文件路径只保留脱敏 label，不写绝对路径；
 - 结构指标只用于解释，律师人审标签权重最高；
 - 从单次案例提炼窄规则，不把一次偏好扩张为所有案件的绝对规则；
-- 若消费者项目已有 `docs/legal-ops/case-library/`，按其 schema 记录；否则只在会话中生成待保存记录并询问目标仓库。
+- 若消费项目已有 `docs/legal-ops/case-library/`，按现有结构记录，同步核对单案、Markdown 索引和 JSONL 索引，防止并行写入重复编号。没有案例库时只给出脱敏候选，不在公共仓库新建客户档案。
 
 ### 0.1 律师定稿比对
 
@@ -79,11 +46,11 @@ Intake 审计以会话转录为准，不以模型自述为准：`INTAKE_DECISION
 6. 每类落到具体 skill 文件，写进案例记录的「Skill 改进映射」；律师原样保留的部分同样记录，作为不应改动的写法。每条新规则在语料里写明来源案例编号；改完后拿至少一件无关的旧案（同类文书优先）对照新规则过一遍，确认不会让旧案里律师认可的写法变差——单个事项的反馈可能把一次性的偏好固化成长期规则；
 7. 顺带检查定稿本身的残留：删去附件后的悬空引用（「见附件×」）、空表格骨架、已删释义的简称仍在使用、同一表述改了一处漏了别处、同一文件前后名称不一、删去「……」的引文、删改后错位的「同前注 N」。在给操作员的回复中列出，不改律师文件。
 
-### 1. 聚类
+### 1. 聚类与选题
 
-- 只处理 `rating=down` 且 `status=open`（除非用户指定 remote_id）
-- 按 `plugin_name` / `skill_name` / `dimensions` 聚类
-- 写出 3–5 条 **问题模式**（每条引用 remote_id）
+- 按文种、技能或失败环节聚类。用 LWC 编号或匿名证据编号定位每条观察。单一问题保留一条即可。没有定稿或原始转录时明确哪些结论尚不可核实。
+- 先对照 `CHANGELOG.md`、当前技能及已有回放记录。区分规则缺失、已有规则执行失败、材料变化和个案偏好。比如问卷已可用却又检索了多次，先核对现有的即时交付要求，再复现并测量链接出现前的工具调用次数。不要因已有规则执行失败而重复追加同一句提示。
+- 跨会话接续沿用 `shared/legal-document-intake/references/operator-quickstart.md` 的交接字段，保留未解决事项，不重复问已确认的问题。
 
 ### 2. 定位 SKILL.md
 
@@ -93,7 +60,7 @@ Intake 审计以会话转录为准，不以模型自述为准：`INTAKE_DECISION
 
 ### 3. 有界编辑（禁止整篇重写）
 
-只使用以下格式：
+用以下格式说明候选改动。脚本问题给出可复现的输入、实际输出和预期结果。
 
 ```
 REPLACE:旧文本|||新文本
@@ -101,47 +68,23 @@ APPEND:追加段落（放进所属章节；每次都必须遵守的规则放进�
 ```
 
 规则：
-- 每条反馈对应 1–3 处编辑，每处 rationale 写清对应哪条反馈
+- 每条已采纳且需改动的反馈对应 1–3 处编辑，每处 rationale 写清对应哪条反馈
 - 不删除研究闸门、开工前确认和交付检查的强制步骤
 - 不编造法条；新增规则用「待律师复核」标注 uncertain 点
 
 ### 4. 验证（闸门）
 
 实际运行的闸门：
-- 来源会话的转录用 `shared/feedback-refinement/scripts/intake_audit.py` 审计（第 0 节），改动针对的事件写进案例记录；
+- 来源会话有可用且获准审计的转录时，用 `shared/feedback-refinement/scripts/intake_audit.py` 审计（第 0 节），改动针对的事件写进案例记录；
 - 拿至少一件无关的旧案（同类文书优先）对照新规则复跑或过一遍，确认律师认可过的写法没有变差（第 0.1 节第 6 步）；
 - 至少人工核对 1 条反馈对应的场景是否改善；
 - 检查 `.claude-plugin/marketplace.json` 仍有效。
 
 旧路径（`lawyer-desktop` 的 agent 逻辑已退役，仅作 UI 参照；恢复使用前不作为闸门）：评测用例材料放评测专用目录，经 `skillopt_eval_data_roots` 授权，以评测用例内的 Gold rubric 和律师审定样稿为准，在 dev 环境用 `run_eval_case` / SkillOpt 面板评分，val 分数须严格高于基线。
 
-### 5. 提交与发布
+### 5. 交接
 
-```bash
-# ai-for-china-legal 仓库
-git add -A && git commit -m "refine(skills): address lawyer feedback on <topic>"
-
-# 打包到 sync-service（在 lawyer-desktop 仓库）
-node tools/publish-skill.mjs --root ../ai-for-china-legal --version 2026.06.15.1 --notes "反馈驱动：..."
-# 或
-.\tools\publish-skill.ps1 -Version "2026.06.15.1" -Root "..\ai-for-china-legal"
-```
-
-律师端 App 无需操作：下次启动时，或运行中每 6 小时检查一次，自动拉取新 skill 包（lawyer-desktop `docs/FEEDBACK_OPS.md`）。
-
-发布后发现问题：在 ai-for-china-legal 回退该提交（`git revert`），用新的版本号重新发布，不复用旧版本号；律师端下次检查时拉取。同步服务只比较版本号是否与客户端当前版本相同，复用旧版本号的，已装该版本的客户端不会更新。
-
-## 输出格式
-
-完成后向用户报告：
-
-1. **处理的反馈** — remote_id 列表
-2. **问题模式** — 聚类摘要
-3. **改动文件** — 路径 + REPLACE/APPEND 摘要
-4. **验证结果** — 转录审计、旧案复跑或人工核对结论（旧路径为 val 分数）
-5. **发布版本** — manifest version + sha256
-6. **Triage** — 已标记 handled 的 remote_id
-7. **案例库** — case id、脱敏记录路径及人审标签
+报告已覆盖的案例编号、反馈来源、应保留的写法、问题归因、采纳或待验证的改动、回放结果与下一步。仓库检查和办案质量分别报告，保留人审要求。先核对工作树，只暂存本轮代码、合成测试和公开说明。真实事项、原始转录及本机案例库不进 Git。
 
 ## 禁止
 
@@ -151,6 +94,6 @@ node tools/publish-skill.mjs --root ../ai-for-china-legal --version 2026.06.15.1
 
 ## 相关文档
 
-- `lawyer-desktop/docs/FEEDBACK_OPS.md` — 完整运维流程
-- `lawyer-desktop/docs/CLIENT_SYNC.md` — C→C.5→D 架构
-- `lawyer-desktop/docs/SKILLOPT.md` — 评分与有界编辑原理
+- [技能维护流程](../../.agents/skills/iterate-china-legal-skills/SKILL.md)
+- [操作员交接与反馈](../legal-document-intake/references/operator-quickstart.md)
+- [交付和定稿取舍](../references/document-delivery-qa.md)
