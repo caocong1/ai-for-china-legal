@@ -7,6 +7,7 @@
  *   - kimi-code:    prompt.md + HTML comment metadata + manifest.json
  *   - opencode:     skill.yaml with content embedded
  *   - standalone:   agent.json + prompts/system.md + prompts/user-template.md
+ *   - dsh:          four legal domains with inlined sub-skills (explicit target only)
  *
  * Usage:
  *   node scripts/convert-skills.js --to <platform> --input <dir> --output <dir>
@@ -14,6 +15,7 @@
  *   node scripts/convert-skills.js --to opencode --input ./commercial-legal/skills --output ./dist/opencode
  *   node scripts/convert-skills.js --to standalone --input ./commercial-legal/skills --output ./dist/agent
  *   node scripts/convert-skills.js --to all --input ./commercial-legal/skills --output ./dist
+ *   node scripts/convert-skills.js --to dsh --input . --output ./dist/dsh
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -36,7 +38,7 @@ const outputDir = getArg("output");
 if (!targetPlatform || !inputDir || !outputDir) {
   console.error("Usage: node scripts/convert-skills.js --to <platform> --input <dir> --output <dir>");
   console.error("");
-  console.error("Platforms: kimi, opencode, standalone, all");
+  console.error("Platforms: kimi, opencode, standalone, dsh, all");
   console.error("");
   console.error("Examples:");
   console.error("  node scripts/convert-skills.js --to kimi --input ./commercial-legal/skills --output ./dist/kimi");
@@ -44,7 +46,7 @@ if (!targetPlatform || !inputDir || !outputDir) {
   process.exit(1);
 }
 
-const VALID_PLATFORMS = ["kimi", "opencode", "standalone", "all"];
+const VALID_PLATFORMS = ["kimi", "opencode", "standalone", "dsh", "all"];
 if (!VALID_PLATFORMS.includes(targetPlatform)) {
   console.error(`Error: Invalid platform '${targetPlatform}'. Valid: ${VALID_PLATFORMS.join(", ")}`);
   process.exit(1);
@@ -245,13 +247,24 @@ function processSkills(skillFiles, inputBase, converter, outputBase) {
   return manifestEntries;
 }
 
-function main() {
+async function main() {
   const absInput = resolve(inputDir);
   const absOutput = resolve(outputDir);
 
   if (!existsSync(absInput)) {
     console.error(`Error: Input directory not found: ${absInput}`);
     process.exit(1);
+  }
+
+  if (targetPlatform === "dsh") {
+    try {
+      const { convertToDsh } = await import("./dsh.js");
+      convertToDsh(absInput, absOutput);
+    } catch (error) {
+      console.error(`DSH conversion failed: ${error.message}`);
+      process.exitCode = 1;
+    }
+    return;
   }
 
   const skillFiles = findSkillFiles(absInput);
@@ -292,4 +305,4 @@ ${entries.map((e) => `  - name: ${e.name}\n    file: ${e.file}`).join("\n")}
   console.log("\nConversion complete.");
 }
 
-main();
+await main();

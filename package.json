@@ -23,6 +23,7 @@
     "setup:skills": "bash scripts/setup-skills.sh",
     "cleanup:skills": "bash scripts/cleanup-skills.sh",
     "convert": "node scripts/convert-skills.js",
+    "test:dsh": "node --test scripts/convert-dsh.test.js scripts/dsh-references.test.js",
     "test:compatibility": "node scripts/convert-skills.js --to all --input ./commercial-legal/skills --output ./dist/test",
     "publish:all": "echo 'Publishing to all platforms...' && node scripts/convert-skills.js --to all --input ./commercial-legal/skills --output ./dist"
   },

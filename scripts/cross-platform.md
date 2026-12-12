@@ -88,6 +88,21 @@ content: |
 - 轻量级实现
 - 支持基础 MCP 协议
 
+## 墨律桌面版（DSH）
+
+在语料仓根目录运行以下命令。转换器读取商事、劳动、家事、诉讼四个插件以及这些技能引用的参考文档。
+
+```bash
+npm run test:dsh
+npm run convert -- --to dsh --input . --output ./dist/dsh
+```
+
+每个域只把父技能放进目录，例如 `legal-commercial/commercial-equity-transaction-dd/SKILL.md`。子技能按章节内联。域内与通用文档放在 `_shared/`，跨域参考按来源放在 `_shared/<来源插件>/`，不会挂载来源插件的其他技能。目录里的同名参考必须能区分来源。
+
+输出请选择不存在或为空的目录。再次导出时使用新的目录，防止残留旧技能。遇到缺件、空域或重名时，转换中止。墨律的 `scripts/materialize-corpus-skills.mjs` 调用这个入口，合并核心技能预算并负责版本切换和回滚。桌面端仍独立执行模型传输确认和脱敏提醒。
+
+`--to all` 仍只转换 Kimi、OpenCode 和 standalone，输入为单个插件的 `skills/` 目录。
+
 ## 跨平台兼容层
 
 ### 技能转换工具
