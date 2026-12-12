@@ -88,10 +88,58 @@ class InventoryTest(unittest.TestCase):
         self.assertFalse(self.dispositions.exists())
         self.baseline.write_text(json.dumps(snap), encoding='utf-8')
         # A matching baseline alone must not hide a new, unclassified session.
-        self.assertEqual(self.cli('--json')['candidates'][0]['reason'], 'new')
+        result = self.cli('--json')
+        self.assertEqual(result['candidates'][0]['reason'], 'new')
+        self.assertEqual(result['needs_baseline'], [LINKED_TAG])
+        self.assertIn(LINKED_TAG, self.cli())
         self.assertEqual(list(self.cli('--json', '--snapshot', LINKED_TAG)), [LINKED_TAG])
         self.assertEqual(json.loads(self.baseline.read_text(encoding='utf-8')), snap)
         self.assertFalse(self.dispositions.exists())
+
+    def test_newly_archived_case_needs_a_baseline_without_scanning_its_content(self):
+        self.rows[2]['claude_code_session_id'] = IDS[2]
+        self.write_indices()
+        report = self.cli('--json', '--audit')
+        self.assertEqual(report['candidates'], [])
+        self.assertEqual(report['needs_baseline'], sorted([TAG, LINKED_TAG]))
+        self.baseline.write_text(json.dumps(self.cli('--snapshot', TAG)), encoding='utf-8')
+        self.assertEqual(self.cli('--json')['needs_baseline'], [LINKED_TAG])
+
+    def test_case_finds_only_matching_header_origins_and_handles_shared_sessions(self):
+        notes = self.sessions / 'memory'
+        notes.mkdir()
+        header = '---\nmetadata:\n  originSessionId: %s\n---\n' % IDS[1]
+        (notes / (SECRET + '-matter.md')).write_text(header + SECRET, encoding='utf-8')
+        (notes / 'unrelated-matter.md').write_text('---\nname: demo\n---\n' + header, encoding='utf-8')
+        (notes / 'global.md').write_text(header, encoding='utf-8')
+        case = self.rows[1]['case_id']
+        result = self.cli('--case', case, '--json')
+        self.assertEqual(result['case_id'], case)
+        shared, other = result['sources']
+        self.assertTrue(shared['shared_session'])
+        self.assertTrue(shared['transcript_available'])
+        self.assertEqual(shared['memory_tags'], [])
+        self.assertFalse(other['transcript_available'])
+        self.assertFalse(other['shared_session'])
+        self.assertEqual(len(other['memory_tags']), 1)
+        self.assertIn(other['memory_tags'][0], self.cli('--case', case))
+        self.assertEqual(self.cli('--case', self.rows[2]['case_id'], '--json')['sources'], [])
+        self.cli('--case', 'LWC-2026-9999', '--json', code=1)
+        self.cli('--case', SECRET, '--json', code=1)
+        self.cli('--case', case, '--audit', code=2)
+
+    def test_case_does_not_follow_symlinks_or_guess_origins(self):
+        case = self.rows[0]['case_id']
+        self.assertEqual(self.cli('--case', case, '--json')['sources'][0]['memory_tags'], [])
+        memory = self.sessions / 'memory'
+        memory.mkdir()
+        (memory / 'test-matter.md').write_text('---\nname: ' + IDS[0] + '\n---\n', encoding='utf-8')
+        self.assertEqual(self.cli('--case', case, '--json')['sources'][0]['memory_tags'], [])
+        try:
+            (memory / 'link-matter.md').symlink_to(self.index)
+        except OSError:
+            self.skipTest('symlinks unavailable')
+        self.cli('--case', case, '--json', code=1)
 
     def test_invalid_or_absent_snapshot_target_and_audit_conflict(self):
         for tag in (SECRET, TAG.upper(), TAG + 'a', '111111111111'):

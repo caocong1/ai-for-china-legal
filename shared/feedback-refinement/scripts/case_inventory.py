@@ -2,9 +2,12 @@
 """本地只读核对案例索引与 Claude 主会话。默认只取会话文件元数据。
 
 new 表示尚未关联或分类，changed 表示已关联或已分类但与人工保存的基线不同。
+needs_baseline 表示已关联或已分类但缺少基线，仅提醒核对，不自动审计内容。
 --audit 只在本机检查这些候选的流程事件，不能据此判断是否成案或律师是否认可。
 --snapshot 只输出指定标签的 JSON 片段，不更新基线。核对后再逐条合并到
 session-baseline.json，保留整数精度，不能直接覆盖整个文件。
+--case LWC-YYYY-NNNN 按来源编号核对某案的转录和事项记忆可用性。只检查
+会话文件和记忆头部，不输出姓名、文件名、会话编号或原文。
 """
 import argparse
 import hashlib
@@ -51,8 +54,7 @@ def _read(path):
 
 def _records(library):
     records = {}
-    linked = set()
-    with_sessions = 0
+    linked = {}
     for number, line in enumerate(_read(library / 'index.jsonl').splitlines(), 1):
         if not line.strip():
             continue
@@ -73,9 +75,9 @@ def _records(library):
         if ids is not None:
             ids = ids if isinstance(ids, list) else [ids]
             _check(all(isinstance(s, str) and SESSION.fullmatch(s) for s in ids), key + ' 会话编号异常')
-            with_sessions += bool(ids)
-            linked.update(s.lower() for s in ids)
-    return records, with_sessions, linked
+            if ids:
+                linked[key] = {s.lower() for s in ids}
+    return records, linked
 
 
 def _check_files(library, records):
@@ -164,15 +166,64 @@ def _audit(path):
                 delayed_links=sum(k['text'] is not None and k['tools'] > 0 for k in links.values()))
 
 
+def _origin(note):
+    # Only accept one well-formed metadata entry before the closing delimiter.
+    # Never match identifiers quoted by the note's body.
+    origin = None
+    with note.open(encoding='utf-8-sig') as stream:
+        if stream.readline(16).strip() != '---':
+            return None
+        for _ in range(48):
+            line = stream.readline(1025)
+            if not line or len(line) > 1024:
+                break
+            if line.rstrip() == '---':
+                return origin
+            if line.lstrip().startswith('originSessionId:'):
+                value = line.split(':', 1)[1].strip()
+                if origin or not SESSION.fullmatch(value):
+                    return None
+                origin = value.lower()
+    return None
+
+
+def case_sources(library, sessions, case_id):
+    """Report exact origin matches. One conversation may have several associated cases."""
+    _check(not library.is_symlink() and library.is_dir(), '案例库目录不可用')
+    records, linked = _records(library)
+    _check(case_id in records, '未找到指定案例')
+    ids = linked.get(case_id, set())
+    if not ids:
+        return dict(ok=True, case_id=case_id, sources=[])
+    local = {p.stem.lower() for p, _, _ in _sessions(sessions)}
+    memory = sessions / 'memory'
+    tags = {sid: [] for sid in ids}
+    _check(not memory.is_symlink(), '记忆目录不能是链接')
+    if memory.exists():
+        _check(memory.is_dir(), '记忆目录类型异常')
+        for note in memory.glob('*-matter.md'):
+            _check(not note.is_symlink() and note.is_file(), '事项记忆类型异常')
+            sid = _origin(note)
+            if sid in ids:
+                tags[sid].append(hashlib.sha256(note.name.encode()).hexdigest()[:12])
+    sources = [dict(tag=hashlib.sha256(sid.encode()).hexdigest()[:12],
+                    transcript_available=sid in local, memory_tags=sorted(tags[sid]),
+                    shared_session=sum(sid in others for others in linked.values()) > 1)
+               for sid in sorted(ids)]
+    return dict(ok=True, case_id=case_id, sources=sources)
+
+
 def inventory(library, sessions, audit=False):
     """Return identifiers' counts and pseudonymous candidate metadata only."""
     _check(not library.is_symlink() and library.is_dir(), '案例库目录不可用')
-    records, with_sessions, linked = _records(library)
+    records, associations = _records(library)
+    linked = set().union(*associations.values())
     _check_files(library, records)
     dispositions = _session_map(library / 'session-dispositions.json', lambda v: v == 'maintenance')
     baseline = _session_map(library / 'session-baseline.json', _valid_stamp)
     local = set()
     candidates = []
+    needs_baseline = []
     excluded = 0
     for path, tag, stamp in _sessions(sessions):
         key = path.stem.lower()
@@ -180,6 +231,8 @@ def inventory(library, sessions, audit=False):
         local.add(key)
         known = key in linked or tag in dispositions
         if known and (tag not in baseline or baseline[tag] == stamp):
+            if tag not in baseline:
+                needs_baseline.append(tag)
             excluded += key not in linked
             continue
         day = datetime.fromtimestamp(stamp['mtime_ns'] // 1_000_000_000).date().isoformat()
@@ -189,9 +242,10 @@ def inventory(library, sessions, audit=False):
         candidates.append(item)
     ok = not any('read_error' in c.get('audit', {}) or 'insufficient_evidence' in c.get('audit', {})
                  for c in candidates)
-    return dict(ok=ok, cases=len(records), cases_with_sessions=with_sessions, linked_session_ids=len(linked),
+    return dict(ok=ok, cases=len(records), cases_with_sessions=len(associations), linked_session_ids=len(linked),
                 matched_sessions=len(linked & local), missing_sessions=len(linked - local),
                 local_sessions=len(local), excluded_sessions=excluded,
+                needs_baseline=sorted(needs_baseline),
                 candidates=sorted(candidates, key=lambda c: (c['date'], c['tag'])))
 
 
@@ -199,10 +253,19 @@ def _report(result):
     if 'error' in result:
         print('清点失败：' + result['error'])
         return
+    if 'sources' in result:
+        print(result['case_id'], '关联主会话数', len(result['sources']))
+        for src in result['sources']:
+            print(src['tag'], '有转录' if src['transcript_available'] else '本机未找到转录',
+                  '事项记忆标签', ', '.join(src['memory_tags']) or '未匹配',
+                  '多案共用，须逐案核对' if src['shared_session'] else '')
+        return
     print('案例 {cases}，有关联的案例 {cases_with_sessions}，去重会话 {linked_session_ids}，'
           '本机匹配 {matched_sessions}，未找到 {missing_sessions}。'.format(**result))
     print('本地主会话 {local_sessions}，已分类排除 {excluded_sessions}，待核对 {count}。'.format(
         count=len(result['candidates']), **result))
+    if result['needs_baseline']:
+        print('以下会话未建立增量基线，核实后逐条记录：', ', '.join(result['needs_baseline']))
     for item in result['candidates']:
         detail = item.get('audit', {})
         if detail.get('insufficient_evidence'):
@@ -221,13 +284,17 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--audit', action='store_true', help='仅在本机检查候选会话的流程事件')
     mode.add_argument('--snapshot', metavar='TAG', help='仅输出一个已选会话的基线片段')
+    mode.add_argument('--case', metavar='LWC-ID', help='只核对该案来源可用性，不展示原文')
     parser.add_argument('--json', action='store_true', help='输出 JSON')
     args = parser.parse_args(argv)
     try:
         if args.snapshot is not None:
             print(json.dumps(snapshot(args.sessions, args.snapshot)))
             return 0
-        result = inventory(args.library, args.sessions, args.audit)
+        if args.case is not None:
+            result = case_sources(args.library, args.sessions, args.case)
+        else:
+            result = inventory(args.library, args.sessions, args.audit)
     except InventoryError as exc:
         result = dict(ok=False, error=str(exc))
     except (OSError, ValueError, OverflowError, RecursionError, ImportError):
